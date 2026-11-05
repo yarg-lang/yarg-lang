@@ -216,6 +216,10 @@ void initVMRuntime(void) {
     defineGlobal(&vm.core0, "vm_xip_start", ADDRESS_VAL(vm_xip_start));
 
     defineNative(&vm.core0, "vm_xip_string_node", vm_xip_string_nodeNative);
+    defineNative(&vm.core0, "vm_trace_on", vm_trace_onNative);
+    defineNative(&vm.core0, "vm_trace_off", vm_trace_offNative);
+    defineNative(&vm.core0, "vm_trace_note", vm_trace_noteNative);
+    defineNative(&vm.core0, "vm_force_gc", vm_force_gcNative);
 }
 
 void freeVM(void) {

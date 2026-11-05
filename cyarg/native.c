@@ -451,3 +451,58 @@ bool vm_xip_string_nodeNative(ObjRoutine* routine, int argCount) {
     RS_EXIT(1);
     return true;
 }
+
+bool vm_trace_onNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
+    TR_ENTRY;
+
+    push(routine, BOOL_VAL(routine->traceExecution));
+    routine->traceExecution = true;
+
+    TR_EXIT(0);
+    RS_EXIT(1);
+    return true;
+}
+
+bool vm_trace_offNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
+    TR_ENTRY;
+
+    push(routine, BOOL_VAL(routine->traceExecution));
+    routine->traceExecution = false;
+
+    TR_EXIT(0);
+    RS_EXIT(1);
+    return true;
+}
+
+bool vm_trace_noteNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
+    TR_ENTRY;
+
+    printf("TRACE NOTE");
+    if (argCount >= 1) {
+        Value noteVal = nativeArgument(routine, argCount, 0);
+        ObjString* noteString = valueToString(noteVal);
+        printf(": %s", noteString->chars);
+    }
+    printf("\n");
+    push(routine, NIL_VAL);
+
+    TR_EXIT(0);
+    RS_EXIT(1);
+    return true;
+}
+
+bool vm_force_gcNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
+    TR_ENTRY;
+
+    // Force garbage collection
+    gc_objects_now();
+    push(routine, NIL_VAL);
+
+    TR_EXIT(0);
+    RS_EXIT(1);
+    return true;
+}

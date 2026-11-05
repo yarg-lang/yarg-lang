@@ -20,6 +20,10 @@ bool fileSizeNative(ObjRoutine* routine, int argCount);
 bool fileExistsNative(ObjRoutine* routine, int argCount);
 
 bool vm_xip_string_nodeNative(ObjRoutine* routine, int argCount);
+bool vm_trace_onNative(ObjRoutine* routine, int argCount);
+bool vm_trace_offNative(ObjRoutine* routine, int argCount);
+bool vm_trace_noteNative(ObjRoutine* routine, int argCount);
+bool vm_force_gcNative(ObjRoutine* routine, int argCount);
 
 #if defined(CYARG_FEATURE_HOSTED_REPL)
 bool host_argcNative(ObjRoutine* routine, int argCount);
