@@ -148,13 +148,9 @@ void stringStoreDeleteUnmarked(StringStore *ss) {
 //      if l == 0 => ss.root = r
 //      elif r == 0 => ss.root = l
 //      else ss.root = longest(l, r); longest.m.m.m = shortest -- m is the same child as shortest
-int ssss=0;
 void removeNodeIfUnmarked(StringStore *ss, ObjString *s) {
 //    printf("Node:%d:%s\n", s->obj.isMarked, s->chars);
     if (!s->obj.isMarked) {
-//        if (strcmp("seek", s->chars) == 0) {
-//            ssss++;
-//        }
         if (s->sss.t == 0) {
             ss->root = s->sss.l != 0 ? s->sss.l : s->sss.r; // todo if both choose max(n)
             if (ss->root != 0) {
