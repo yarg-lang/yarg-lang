@@ -8,12 +8,15 @@
 extern "C" {
 #include "stringstore.h"
 #include "yargobject.h"
+#include "value_cell.h"
 }
 
 #include <vector>
 #include <string>
 #include <random>
 #include <cassert>
+#include <array>
+#include <algorithm>
 
 const int subsetSize{1000};
 
@@ -34,14 +37,16 @@ int main(void)
     {
         ObjString *t = new ObjString;
         t->obj.isMarked = true;
-        t->chars = strdup(w.c_str());
+        t->chars = new char[w.size() + 1];
+        std::copy(w.begin(), w.end(), t->chars);
+        t->chars[w.size()] = '\0';
 
         ObjString *stored = stringStoreStore(&testSs, t);
 
         if (stored != t)
         {
             printf("Duplicate Add %s %s\n", t->chars, stored->chars);
-            delete t->chars;
+            delete[] t->chars;
             delete t;
         }
         else
@@ -59,7 +64,7 @@ int main(void)
         int r{uniform_dist(gen)};
         ObjString *toFind = objStrings[r];
         std::string s{toFind->chars};
-        ObjString *t = stringStoreGet(&testSs, s.c_str());
+        ObjString *t = stringStoreGet(&testSs, s.c_str(), (int)s.size());
         assert(s == t->chars);
     }
 
@@ -76,7 +81,7 @@ int main(void)
 
         objStrings.erase(objStrings.cbegin() + r);
 
-        delete toDel->chars;
+        delete[] toDel->chars;
         delete toDel;
     }
 
