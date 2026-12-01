@@ -404,23 +404,3 @@ int disassembleInstruction(Chunk* chunk, int offset) {
             return offset + 1;
     }
 }
-
-void print_cyarg_info() {
-#ifdef CYARG_SELF_HOSTED
-    printf("self-hosted\n");
-#elif CYARG_OS_HOSTED
-    printf("os-hosted\n");
-#else
-    printf("unknown hosting environment\n");
-#endif
-#if IS_64BIT
-    printf("64-bit word size\n");
-#elif IS_32BIT
-    printf("32-bit word size\n");
-#else
-    printf("Unknown word size\n");
-#endif
-    printf("sizeof(Value): %zu\n", sizeof(Value));
-    printf("sizeof(ValueCell): %zu\n", sizeof(ValueCell));
-    printf("Yarg binary format version: 0x%04x\n", packageVersion);
-}

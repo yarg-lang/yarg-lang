@@ -13,6 +13,7 @@
 #include "vm_mutex.h"
 #include "vm.h"
 #include "debug.h"
+#include "pack_format.h"
 #ifdef CYARG_FEATURE_HOSTED_REPL
 #include "hosted.h"
 #endif
@@ -56,6 +57,26 @@ const char* getArgument(int argc, const char* argv[], const char* name) {
     return NULL;
 }
 #endif
+
+void print_cyarg_info() {
+#ifdef CYARG_SELF_HOSTED
+    printf("self-hosted\n");
+#elif CYARG_OS_HOSTED
+    printf("os-hosted\n");
+#else
+    printf("unknown hosting environment\n");
+#endif
+#if IS_64BIT
+    printf("64-bit word size\n");
+#elif IS_32BIT
+    printf("32-bit word size\n");
+#else
+    printf("Unknown word size\n");
+#endif
+    printf("sizeof(Value): %zu\n", sizeof(Value));
+    printf("sizeof(ValueCell): %zu\n", sizeof(ValueCell));
+    printf("Yarg binary format version: 0x%04x\n", packageVersion);
+}
 
 #if defined(CYARG_FEATURE_SELF_HOSTED_REPL)
 int main() {
