@@ -5,9 +5,12 @@
 #include <assert.h>
 
 #include "common.h"
+#include "memory.h"
 #include "object_gc.h"
 #include "yargstructtype.h"
 #include "packed_containers.h"
+#include "keyvaluestore.h"
+#include "stringstore.h"
 #include "vm.h"
 
 ObjFunction* newFunction() {

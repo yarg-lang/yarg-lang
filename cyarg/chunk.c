@@ -5,7 +5,6 @@
 #include <string.h>
 
 #include "memory.h"
-#include "vm.h"
 
 void initChunk(Chunk* chunk) {
     chunk->count = 0;

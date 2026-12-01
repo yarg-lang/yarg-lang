@@ -4,8 +4,9 @@
 #include <assert.h>
 
 #include "common.h"
+#include "memory.h"
+#include "keyvaluestore.h"
 #include "object_gc.h"
-#include "vm.h"
 #include "yargobject.h"
 #include "vmobject.h"
 #include "yargstructtype.h"
