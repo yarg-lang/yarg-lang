@@ -18,8 +18,7 @@ fun setup_interrupt(number) {
 
 var interrupts = new(any[8])
 
-for (var i = 0; i < len(interrupts); i = i + 1)
-{
+for (var i = 0; i < len(interrupts); i = i + 1) {
     interrupts[i] = setup_interrupt(1 + i)
 }
 
@@ -40,18 +39,15 @@ test_interrupt("USBCTRL_IRQ")
 
 var result = 30 - 1
 //var results = new(any[result + 1])
-while (result >= 0)
-{
+while (result >= 0) {
     test_sync()
 //    results[result] = test_sync()
     result = result - 1
 
 
     var uint32 t = 0
-    for (var i = 0; i < len(interrupts); i = 1 + i)
-    {
-        while (cpeek(interrupts[i][1]) != nil)
-        {
+    for (var i = 0; i < len(interrupts); i = 1 + i) {
+        while (cpeek(interrupts[i][1]) != nil) {
             var m = receive(interrupts[i][1])
             t = t + m
         }
@@ -59,18 +55,15 @@ while (result >= 0)
     print "t:" + string(t)
 
     t = t - 1
-    for (var b = 0; b < len(interrupts); b = 1 + b)
-    {
-        if (t & 1 == 1)
-        {
+    for (var b = 0; b < len(interrupts); b = 1 + b) {
+        if (t & 1 == 1) {
             test_interrupt(b + 1)
         }
         t = t >> 1
     }
 }
 
-for (var i = 0; i < len(interrupts); i = i + 1)
-{
+for (var i = 0; i < len(interrupts); i = i + 1) {
     irq_remove_handler(1, interrupts[i][0])
 }
 

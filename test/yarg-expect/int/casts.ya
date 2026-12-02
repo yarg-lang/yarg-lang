@@ -11,8 +11,7 @@ print ts[7] // expect: 107
 print ts[8] // expect: 108
 print ts[9] // expect: 109
 
-for (var x = 0; x < 10; x = x + 1)
-{
+for (var x = 0; x < 10; x = x + 1) {
     print int(ts[x])
     print int8(ts[x])
     print uint8(ts[x])
