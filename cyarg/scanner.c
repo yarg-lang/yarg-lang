@@ -13,6 +13,8 @@ typedef struct ObjScanner {
     const char* start;
     const char* current;
     int line;
+    Token previous;
+    Token* previous_token;
 } ObjScanner;
 
 ObjScanner* newScanner(ObjString* source) {
@@ -128,6 +130,67 @@ static Token errorToken(ObjScanner* scanner, const char* message) {
     return token;
 }
 
+static bool tokenRequiresStatementTerminator(TokenType type) {
+    switch (type) {
+        case TOKEN_RIGHT_PAREN:
+        case TOKEN_RIGHT_SQUARE_BRACKET:
+
+        case TOKEN_NUMBER:
+        case TOKEN_STRING:
+        case TOKEN_ADDRESS:
+        case TOKEN_TRUE:
+        case TOKEN_FALSE:
+        case TOKEN_NIL:
+        case TOKEN_ANY:
+
+        case TOKEN_BREAK:
+        case TOKEN_CONTINUE:
+        case TOKEN_RETURN:
+
+        case TOKEN_IDENTIFIER:
+        case TOKEN_COMPILE:
+        case TOKEN_CPEEK:
+        case TOKEN_INT:
+        case TOKEN_INT8:
+        case TOKEN_INT16:
+        case TOKEN_INT32:
+        case TOKEN_INT64:
+        case TOKEN_LEN:
+        case TOKEN_MACHINE_FLOAT64:
+        case TOKEN_MAKE_CHANNEL:
+        case TOKEN_MAKE_ROUTINE:
+        case TOKEN_MAKE_SYNCGROUP:
+        case TOKEN_NEW:
+        case TOKEN_PEEK:
+        case TOKEN_PIN:
+        case TOKEN_READ_YARG_SOURCE:
+        case TOKEN_RECEIVE:
+        case TOKEN_RESUME:
+        case TOKEN_SEND:
+        case TOKEN_SHARE:
+        case TOKEN_START:
+        case TOKEN_TYPE_STRING:
+        case TOKEN_THIS:
+        case TOKEN_UINT8:
+        case TOKEN_UINT16:
+        case TOKEN_UINT32:
+        case TOKEN_UINT64:
+        case TOKEN_VM_READ_XIP_FILE:
+        case TOKEN_LOAD:
+
+        // Test System identifiers
+        case TOKEN_TS_SET:
+        case TOKEN_TS_READ:
+        case TOKEN_TS_WRITE:
+        case TOKEN_TS_INTERRUPT:
+        case TOKEN_TS_SYNC:
+            return true;
+        
+        default:
+            return false;
+    }
+}
+
 static void skipWhitespace(ObjScanner* scanner) {
     for (;;) {
         char c = peek(scanner);
@@ -139,7 +202,13 @@ static void skipWhitespace(ObjScanner* scanner) {
                 break;
             case '\n':
                 scanner->line++;
-                advance(scanner);
+                if (!scanner->previous_token) {
+                    advance(scanner);
+                } else if (scanner->previous_token && !tokenRequiresStatementTerminator(scanner->previous_token->type)) {
+                    advance(scanner);
+                } else {
+                    return;
+                }
                 break;
             case '/':
                 if (peekNext(scanner) == '/') {
@@ -466,61 +535,100 @@ static Token string(ObjScanner* scanner) {
     return makeToken(scanner, TOKEN_STRING);
 }
 
+Token returnToken(ObjScanner* scanner, Token next) {
+    scanner->previous = next;
+    scanner->previous_token = &scanner->previous;
+    return scanner->previous;
+}
+
+Token makeAndReturnToken(ObjScanner* scanner, TokenType type) {
+    return returnToken(scanner, makeToken(scanner, type));
+}
+
+Token returnInsertedSemicolon(ObjScanner* scanner) {
+    Token token = makeToken(scanner, TOKEN_SEMICOLON);
+    if (scanner->previous_token) {
+        token.line = scanner->previous_token->line;
+    }
+    return returnToken(scanner, token);
+}
+
+static bool previousTokenRequiresStatementSeparator(ObjScanner* scanner) {
+    return scanner->previous_token && tokenRequiresStatementTerminator(scanner->previous_token->type);
+}
+
 Token scanToken(ObjScanner* scanner) {
+
     skipWhitespace(scanner);
     scanner->start = scanner->current;
 
-    if (isAtEnd(scanner)) return makeToken(scanner, TOKEN_EOF);
-
-    char c = advance(scanner);
-    if (isAlpha(c)) return identifier(scanner);
-    if (isDigit(c)) return number(scanner);
-
-    switch (c) {
-        case '(': return makeToken(scanner, TOKEN_LEFT_PAREN);
-        case ')': return makeToken(scanner, TOKEN_RIGHT_PAREN);
-        case '{': return makeToken(scanner, TOKEN_LEFT_BRACE);
-        case '}': return makeToken(scanner, TOKEN_RIGHT_BRACE);
-        case '[': return makeToken(scanner, TOKEN_LEFT_SQUARE_BRACKET);
-        case ']': return makeToken(scanner, TOKEN_RIGHT_SQUARE_BRACKET);
-        case ';': return makeToken(scanner, TOKEN_SEMICOLON);
-        case ',': return makeToken(scanner, TOKEN_COMMA);
-        case '.': return makeToken(scanner, TOKEN_DOT);
-        case '-': return makeToken(scanner, TOKEN_MINUS);
-        case '+': return makeToken(scanner, TOKEN_PLUS);
-        case '/': return makeToken(scanner, TOKEN_SLASH);
-        case '*': return makeToken(scanner, TOKEN_STAR);
-        case '|': return makeToken(scanner, TOKEN_BAR);
-        case '&': return makeToken(scanner, TOKEN_AMP);
-        case '^': return makeToken(scanner, TOKEN_CARET);
-        case '%': return makeToken(scanner, TOKEN_PERCENT);
-        case ':': return makeToken(scanner, TOKEN_COLON);
-        case '@': {
-            if (peek(scanner) == 'x' || peek(scanner) == 'X') {
-                return address(scanner);
-            } else {
-                return makeToken(scanner, TOKEN_AT);
-            }
-        }
-        case '!':
-            return makeToken(scanner, match(scanner, '=') ? TOKEN_BANG_EQUAL : TOKEN_BANG);
-        case '=':
-            return makeToken(scanner, match(scanner, '=') ? TOKEN_EQUAL_EQUAL : TOKEN_EQUAL);
-        case '<': {
-            switch (peek(scanner)) {
-                case '<': advance(scanner); return makeToken(scanner, TOKEN_LEFT_SHIFT);
-                case '=': advance(scanner); return makeToken(scanner, TOKEN_LESS_EQUAL);
-                default: return makeToken(scanner, TOKEN_LESS);
-            }
-        }
-        case '>':
-        switch (peek(scanner)) {
-            case '>': advance(scanner); return makeToken(scanner, TOKEN_RIGHT_SHIFT);
-            case '=': advance(scanner); return makeToken(scanner, TOKEN_GREATER_EQUAL);
-            default: return makeToken(scanner, TOKEN_GREATER);
-        }
-        case '"': return string(scanner);
+    if (isAtEnd(scanner) && previousTokenRequiresStatementSeparator(scanner)) {
+        return returnInsertedSemicolon(scanner);
+    } else if (isAtEnd(scanner)) {
+        return makeAndReturnToken(scanner, TOKEN_EOF);
     }
 
-    return errorToken(scanner, "Unexpected character.");
+    if (peek(scanner) == '}' && previousTokenRequiresStatementSeparator(scanner)) {
+        return returnInsertedSemicolon(scanner);
+    }
+
+    char c = advance(scanner);
+    if (c == '\n' && previousTokenRequiresStatementSeparator(scanner)) {
+        return returnInsertedSemicolon(scanner);
+    } else if (isAlpha(c)) {
+        return returnToken(scanner, identifier(scanner));
+    } else if (isDigit(c)) {
+        return returnToken(scanner, number(scanner));
+    } else {
+
+        switch (c) {
+            case '(': return makeAndReturnToken(scanner, TOKEN_LEFT_PAREN);
+            case ')': return makeAndReturnToken(scanner, TOKEN_RIGHT_PAREN);
+            case '{': return makeAndReturnToken(scanner, TOKEN_LEFT_BRACE);
+            case '}': return makeAndReturnToken(scanner, TOKEN_RIGHT_BRACE);
+            case '[': return makeAndReturnToken(scanner, TOKEN_LEFT_SQUARE_BRACKET);
+            case ']': return makeAndReturnToken(scanner, TOKEN_RIGHT_SQUARE_BRACKET);
+            case ';': return makeAndReturnToken(scanner, TOKEN_SEMICOLON);
+            case ',': return makeAndReturnToken(scanner, TOKEN_COMMA);
+            case '.': return makeAndReturnToken(scanner, TOKEN_DOT);
+            case '-': return makeAndReturnToken(scanner, TOKEN_MINUS);
+            case '+': return makeAndReturnToken(scanner, TOKEN_PLUS);
+            case '/': return makeAndReturnToken(scanner, TOKEN_SLASH);
+            case '*': return makeAndReturnToken(scanner, TOKEN_STAR);
+            case '|': return makeAndReturnToken(scanner, TOKEN_BAR);
+            case '&': return makeAndReturnToken(scanner, TOKEN_AMP);
+            case '^': return makeAndReturnToken(scanner, TOKEN_CARET);
+            case '%': return makeAndReturnToken(scanner, TOKEN_PERCENT);
+            case ':': return makeAndReturnToken(scanner, TOKEN_COLON);
+            case '@': {
+                if (peek(scanner) == 'x' || peek(scanner) == 'X') {
+                    return returnToken(scanner, address(scanner));
+                } else {
+                    return makeAndReturnToken(scanner, TOKEN_AT);
+                }
+            }
+            case '!':
+                return makeAndReturnToken(scanner, match(scanner, '=') ? TOKEN_BANG_EQUAL : TOKEN_BANG);
+            case '=':
+                return makeAndReturnToken(scanner, match(scanner, '=') ? TOKEN_EQUAL_EQUAL : TOKEN_EQUAL);
+            case '<': {
+                switch (peek(scanner)) {
+                    case '<': advance(scanner); return makeAndReturnToken(scanner, TOKEN_LEFT_SHIFT);
+                    case '=': advance(scanner); return makeAndReturnToken(scanner, TOKEN_LESS_EQUAL);
+                    default: return makeAndReturnToken(scanner, TOKEN_LESS);
+                }
+            }
+            case '>':
+            switch (peek(scanner)) {
+                case '>': advance(scanner); return makeAndReturnToken(scanner, TOKEN_RIGHT_SHIFT);
+                case '=': advance(scanner); return makeAndReturnToken(scanner, TOKEN_GREATER_EQUAL);
+                default: return makeAndReturnToken(scanner, TOKEN_GREATER);
+            }
+            case '"': {
+                return returnToken(scanner, string(scanner));
+            }
+        }
+
+        return returnToken(scanner, errorToken(scanner, "Unexpected character."));
+    }
 }

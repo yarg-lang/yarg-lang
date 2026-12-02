@@ -356,7 +356,11 @@ static ObjString* structToString(Value stVal) {
         tempRootPush(f);
         ObjString* fieldStr = valueToString(f);
         tempRootPush(STRING_VAL(fieldStr));
-        snprintf(buffer + cursor, sizeof(buffer) - cursor, "%s; ", fieldStr->chars);
+        if (i == structType->field_count - 1) {
+            snprintf(buffer + cursor, sizeof(buffer) - cursor, "%s ", fieldStr->chars);
+        } else {
+            snprintf(buffer + cursor, sizeof(buffer) - cursor, "%s; ", fieldStr->chars);
+        }
         cursor = strlen(buffer);
         tempRootPop();
         tempRootPop();

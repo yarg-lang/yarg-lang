@@ -1,0 +1,48 @@
+var x = 10;
+print x;    // expect: 10
+
+class Z {
+  foo() { print 5; }
+}
+
+Z().foo();    // expect: 5
+
+struct { a; b; } s;
+s.b = 11;
+print s;    // expect: struct{|2:48|nil; 11 }
+
+var struct {
+    a;
+    b;
+} t;
+t.a = 7;
+t.b = 8;
+print t;    // expect: struct{|2:48|7; 8 }
+
+var any[3] ar = [ uint8(1), uint8(2), uint8(3) ];
+
+var function = len;
+print function(ar); // expect: 3
+
+for (var i = 0; i < 3; i = i + 1) { print ar[i]; print "six"; }
+// expect: 1
+// expect: six
+// expect: 2
+// expect: six
+// expect: 3
+// expect: six
+
+for (var i = 0; i < 3; i = i + 1) { 
+    print ar[i];
+    print "six";
+}
+// expect: 1
+// expect: six
+// expect: 2
+// expect: six
+// expect: 3
+// expect: six
+
+print 1; print 5;
+// expect: 1
+// expect: 5

@@ -1,0 +1,3 @@
+print 1
+print
+print 2 // Error at 'print': Expect expression.
