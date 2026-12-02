@@ -1,1 +1,1 @@
-print 0x;     // [line 1] Error: Expected digit after radix specifier.
+print 0x     // [line 1] Error: Expected digit after radix specifier.

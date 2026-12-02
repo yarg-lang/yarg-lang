@@ -1,32 +1,32 @@
 place struct {
-    uint32@0xe010 syst_csr;
-    uint32 syst_rvr;
-    uint32 syst_cvr;
-    uint32 syst_calib;
+    uint32@0xe010 syst_csr
+    uint32 syst_rvr
+    uint32 syst_cvr
+    uint32 syst_calib
 
-    uint32@0xe100 nvic_iser;
-    uint32@0xe180 nvic_icer;
-    uint32@0xe200 nvic_ispr;
-    uint32@0xe280 nvic_icpr;
-    uint32[8]@0xe400 nvic_ipr;
+    uint32@0xe100 nvic_iser
+    uint32@0xe180 nvic_icer
+    uint32@0xe200 nvic_ispr
+    uint32@0xe280 nvic_icpr
+    uint32[8]@0xe400 nvic_ipr
 
-    } @xe0000000 m0plus;
+    } @xe0000000 m0plus
 
-var timer_irq = [0, 1, 2, 3];
-var pwm_irq_wrap = 4;
-var usbctrl_irq = 5;
-var xip_irq = 6;
-var pio_irq = [ [8, 9], [10, 11] ];
-var dma_irq = [12, 13];
-var io_irq_bank0 = 13;
-var io_irq_qspi = 14;
-var sio_irq_proc = [15, 16];
-var clocks_irq = 17;
-var spi_irq = [18, 19];
-var uart_irq = [20, 21];
-var adc_irq_fifo = 22;
-var i2c_irq = [23, 24];
-var rtc_irq = 25;
+var timer_irq = [0, 1, 2, 3]
+var pwm_irq_wrap = 4
+var usbctrl_irq = 5
+var xip_irq = 6
+var pio_irq = [ [8, 9], [10, 11] ]
+var dma_irq = [12, 13]
+var io_irq_bank0 = 13
+var io_irq_qspi = 14
+var sio_irq_proc = [15, 16]
+var clocks_irq = 17
+var spi_irq = [18, 19]
+var uart_irq = [20, 21]
+var adc_irq_fifo = 22
+var i2c_irq = [23, 24]
+var rtc_irq = 25
 
 // We have two native functions (for now) which allow us to interop with
 // Pico C SDK users like TinyUSB.
@@ -37,13 +37,13 @@ var rtc_irq = 25;
 
 fun irq_set_mask_n_enabled(n, mask, enabled) {
     if (enabled) {
-        poke m0plus.nvic_icpr, uint32(mask);
-        poke m0plus.nvic_iser, uint32(mask);
+        poke m0plus.nvic_icpr, uint32(mask)
+        poke m0plus.nvic_iser, uint32(mask)
     } else {
-        poke m0plus.nvic_icer, uint32(mask);
+        poke m0plus.nvic_icer, uint32(mask)
     }
 }
 
 fun irq_set_enabled(bank, enabled) {
-    irq_set_mask_n_enabled(bank / 32, uint32(0x1) << (uint32(bank) % 32), enabled);
+    irq_set_mask_n_enabled(bank / 32, uint32(0x1) << (uint32(bank) % 32), enabled)
 }

@@ -1,1 +1,1 @@
-print len(3, 4);  // [line 1] Error at ')': len expects exactly one argument.
+print len(3, 4)  // [line 1] Error at ')': len expects exactly one argument.

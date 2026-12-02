@@ -1,71 +1,71 @@
 
-import("machine");
+import("machine")
 
 place struct {
     struct {
-        uint32 ctrl;
-        uint32 div;
-        uint32 selected;
-        }[4] gpout;
+        uint32 ctrl
+        uint32 div
+        uint32 selected
+        }[4] gpout
     struct {
-        uint32 ctrl;
-        uint32 div;
-        uint32 selected;
-        } ref;
+        uint32 ctrl
+        uint32 div
+        uint32 selected
+        } ref
     struct {
-        uint32 ctrl;
-        uint32 div;
-        uint32 selected;
-        } sys;
+        uint32 ctrl
+        uint32 div
+        uint32 selected
+        } sys
     struct {
-        uint32 ctrl;
-        uint32@8 selected;
-        } peri;
+        uint32 ctrl
+        uint32@8 selected
+        } peri
     struct {
-        uint32 ctrl;
-        uint32 div;
-        uint32 selected;
-        } usb;
+        uint32 ctrl
+        uint32 div
+        uint32 selected
+        } usb
     struct {
-        uint32 ctrl;
-        uint32 div;
-        uint32 selected;
-        } adc;
+        uint32 ctrl
+        uint32 div
+        uint32 selected
+        } adc
     struct {
-        uint32 ctrl;
-        uint32 div;
-        uint32 selected;
-        } rtc;
-    uint32 sys_resus_ctrl;
-    uint32 sys_resus_status;
-    uint32 fc0_ref_khz;
-    uint32 fc0_min_khz;
-    uint32 fc0_max_khz;
-    uint32 fc0_delay;
-    uint32 fc0_interval;
-    uint32 fc0_src;
-    uint32 fc0_status;
-    uint32 fc0_result;
-    uint32[2] wake_en;
-    uint32[2] sleep_en;
-    uint32[2] enabled;
-    uint32 intr;
-    uint32 inte;
-    uint32 intf;
-    uint32 ints;
-    } @x40008000 clock;
+        uint32 ctrl
+        uint32 div
+        uint32 selected
+        } rtc
+    uint32 sys_resus_ctrl
+    uint32 sys_resus_status
+    uint32 fc0_ref_khz
+    uint32 fc0_min_khz
+    uint32 fc0_max_khz
+    uint32 fc0_delay
+    uint32 fc0_interval
+    uint32 fc0_src
+    uint32 fc0_status
+    uint32 fc0_result
+    uint32[2] wake_en
+    uint32[2] sleep_en
+    uint32[2] enabled
+    uint32 intr
+    uint32 inte
+    uint32 intf
+    uint32 ints
+    } @x40008000 clock
 
-var clock_gpout0 = 0;
-var clock_gpout1 = 1;
-var clock_gpout2 = 2;
-var clock_gpout3 = 3;
-var clock_gpout = [ clock_gpout0, clock_gpout1, clock_gpout2, clock_gpout3 ];
-var clock_ref = 4;
-var clock_sys = 5;
-var clock_peri = 6;
-var clock_usb = 7;
-var clock_adc = 8;
-var clock_rtc = 9;
+var clock_gpout0 = 0
+var clock_gpout1 = 1
+var clock_gpout2 = 2
+var clock_gpout3 = 3
+var clock_gpout = [ clock_gpout0, clock_gpout1, clock_gpout2, clock_gpout3 ]
+var clock_ref = 4
+var clock_sys = 5
+var clock_peri = 6
+var clock_usb = 7
+var clock_adc = 8
+var clock_rtc = 9
 
 // native functions (so that C libs can depend on this too)
 // c_clock_get_hz

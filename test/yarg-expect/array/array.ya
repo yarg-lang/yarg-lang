@@ -1,10 +1,10 @@
-var test = new(any[10]);
-print test;      // expect: Type:any[10]:[nil, nil, nil, nil, nil, nil, nil, nil, nil, nil]
-print test[0];   // expect: nil
-test[1] = 10;
-print test[1];   // expect: 10
-test[5] = 11;
-print test[3+2]; // expect: 11
-var test2 = [4, 6, 3+4];
-print test2[2];  // expect: 7
-print test[10];  // expect runtime error: Array index 10 out of bounds.
+var test = new(any[10])
+print test      // expect: Type:any[10]:[nil, nil, nil, nil, nil, nil, nil, nil, nil, nil]
+print test[0]   // expect: nil
+test[1] = 10
+print test[1]   // expect: 10
+test[5] = 11
+print test[3+2] // expect: 11
+var test2 = [4, 6, 3+4]
+print test2[2]  // expect: 7
+print test[10]  // expect runtime error: Array index 10 out of bounds.

@@ -1,1 +1,1 @@
-unknown = "what"; // expect runtime error: Undefined variable (OP_SET_GLOBAL) 'unknown'.
+unknown = "what" // expect runtime error: Undefined variable (OP_SET_GLOBAL) 'unknown'.

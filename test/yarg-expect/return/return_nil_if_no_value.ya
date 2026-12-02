@@ -1,6 +1,6 @@
 fun f() {
-  return;
-  print "bad";
+  return
+  print "bad"
 }
 
-print f(); // expect: nil
+print f() // expect: nil

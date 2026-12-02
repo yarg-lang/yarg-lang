@@ -1,3 +1,3 @@
 {
-  print notDefined;  // expect runtime error: Undefined variable (OP_GET_GLOBAL) 'notDefined'.
+  print notDefined  // expect runtime error: Undefined variable (OP_GET_GLOBAL) 'notDefined'.
 }

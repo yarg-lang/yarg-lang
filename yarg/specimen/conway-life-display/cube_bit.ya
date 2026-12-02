@@ -2,14 +2,14 @@
 // LEDs) that are arranged off of pin 0 of the Pico:ed connector, and 
 // pin 12 (GPIO 18) of the 40-pin Pi connector.
 
-import("ws2812");
+import("ws2812")
 
-var ws2812_pio = 0;
-var ws2812_sm = 0;
-var ws2812_offset = 0;
-var ws2812_dma_channel = 0;
+var ws2812_pio = 0
+var ws2812_sm = 0
+var ws2812_offset = 0
+var ws2812_dma_channel = 0
 
-var uint32[64] cube_pixels;
+var uint32[64] cube_pixels
 
 // the leds that are on the surface of the cube.
 var surface_leds = [  0,  1,  2,  3,  4,  5,  6,  7, 
@@ -19,7 +19,7 @@ var surface_leds = [  0,  1,  2,  3,  4,  5,  6,  7,
                        32, 33, 34, 35, 36,         39,
                        40,         43, 44, 45, 46, 47,
                        48, 49, 50, 51, 52, 53, 54, 55,
-                       56, 57, 58, 59, 60, 61, 62, 63 ];
+                       56, 57, 58, 59, 60, 61, 62, 63 ]
 
 
 // a topological map of the neighbours for each surface led.
@@ -86,22 +86,22 @@ var surface_neighbourhoods = [ [  7,  6,  1,  7,  1, 29, 28, 27 ],  // Led: 0 (c
                                  [ 39, 32, 33, 61, 59, 61, 58, 59 ],  // Led: 60 (corner)
                                  [ 40, 39, 32, 62, 60, 57, 58, 59 ],
                                  [ 47, 40, 39, 63, 61, 56, 57, 58 ],
-                                 [ 40, 47, 46, 62, 56, 62, 57, 56 ] ]; // Led: 63 (corner)
+                                 [ 40, 47, 46, 62, 56, 62, 57, 56 ] ] // Led: 63 (corner)
 
 fun cube_bit_init() {
-    ws2812_init(18, ws2812_pio, ws2812_sm, ws2812_offset);
+    ws2812_init(18, ws2812_pio, ws2812_sm, ws2812_offset)
 }
 
 fun clamp_brightness(channel) {
     
-    var max = 127;
+    var max = 127
     
     if (max < 255) {
-        var divider = 256 / ((max) + 1);
-        return channel / uint8(divider);
+        var divider = 256 / ((max) + 1)
+        return channel / uint8(divider)
     }
     else {
-        return channel;
+        return channel
     }
 }
 
@@ -109,12 +109,12 @@ fun set_pixel(k, colour) {
 
     var clamped = [ clamp_brightness(colour[0]),
                     clamp_brightness(colour[1]),
-                    clamp_brightness(colour[2]) ];
+                    clamp_brightness(colour[2]) ]
 
-    cube_pixels[k] = uint32(clamped[1]) << 24 | uint32(clamped[0]) << 16 | uint32(clamped[2]) << 8;
+    cube_pixels[k] = uint32(clamped[1]) << 24 | uint32(clamped[0]) << 16 | uint32(clamped[2]) << 8
 }
 
 fun write_pixels() {
 
-    ws2812_set_pixels(ws2812_dma_channel, cube_pixels);
+    ws2812_set_pixels(ws2812_dma_channel, cube_pixels)
 }

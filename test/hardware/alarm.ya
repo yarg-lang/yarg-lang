@@ -1,8 +1,8 @@
-import("gpio");
-import("timer");
+import("gpio")
+import("timer")
 
 gpio_init(pico_led); 
-gpio_set_direction(pico_led, true);
+gpio_set_direction(pico_led, true)
 
 var led_state = false; 
 
@@ -11,12 +11,12 @@ fun led() {
     gpio_put(pico_led, led_state); 
 } 
 
-alarm_in_ms(0, 500, led);
+alarm_in_ms(0, 500, led)
 
-sleep_ms(1000);
+sleep_ms(1000)
 
-repeating_alarm_ms(0, 500, led);
+repeating_alarm_ms(0, 500, led)
 
 sleep_ms(3000); 
 
-cancel_repeating_alarm(0);
+cancel_repeating_alarm(0)

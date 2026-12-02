@@ -1,33 +1,33 @@
-var iterations = 2000;
-print "equality: iterations: " + string(iterations);
-var i = 0;
+var iterations = 2000
+print "equality: iterations: " + string(iterations)
+var i = 0
 
-var loopStart = int(clock());
+var loopStart = int(clock())
 
 while (i < iterations) {
-  i = i + 1;
+  i = i + 1
 
-  1; 1; 1; 2; 1; nil; 1; "str"; 1; true;
-  nil; nil; nil; 1; nil; "str"; nil; true;
-  true; true; true; 1; true; false; true; "str"; true; nil;
-  "str"; "str"; "str"; "stru"; "str"; 1; "str"; nil; "str"; true;
+  1; 1; 1; 2; 1; nil; 1; "str"; 1; true
+  nil; nil; nil; 1; nil; "str"; nil; true
+  true; true; true; 1; true; false; true; "str"; true; nil
+  "str"; "str"; "str"; "stru"; "str"; 1; "str"; nil; "str"; true
 }
 
-var loopTime = int(clock()) - loopStart;
+var loopTime = int(clock()) - loopStart
 
-var begin = int(clock());
+var begin = int(clock())
 
-i = 0;
+i = 0
 while (i < iterations) {
-  i = i + 1;
+  i = i + 1
 
-  1 == 1; 1 == 2; 1 == nil; 1 == "str"; 1 == true;
-  nil == nil; nil == 1; nil == "str"; nil == true;
-  true == true; true == 1; true == false; true == "str"; true == nil;
-  "str" == "str"; "str" == "stru"; "str" == 1; "str" == nil; "str" == true;
+  1 == 1; 1 == 2; 1 == nil; 1 == "str"; 1 == true
+  nil == nil; nil == 1; nil == "str"; nil == true
+  true == true; true == 1; true == false; true == "str"; true == nil
+  "str" == "str"; "str" == "stru"; "str" == 1; "str" == nil; "str" == true
 }
 
-var elapsed = int(clock()) - begin;
-print "baseline: " + string(loopTime);
-print "elapsed: " + string(elapsed);
-print "equality runtime: " + string(elapsed - loopTime);
+var elapsed = int(clock()) - begin
+print "baseline: " + string(loopTime)
+print "elapsed: " + string(elapsed)
+print "equality runtime: " + string(elapsed - loopTime)

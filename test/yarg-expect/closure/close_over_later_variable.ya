@@ -4,12 +4,12 @@
 // then didn't handle not finding the variable.
 
 fun f() {
-  var a = "a";
-  var b = "b";
+  var a = "a"
+  var b = "b"
   fun g() {
-    print b; // expect: b
-    print a; // expect: a
+    print b // expect: b
+    print a // expect: a
   }
-  g();
+  g()
 }
-f();
+f()

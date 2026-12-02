@@ -1,14 +1,14 @@
 class CheeseMaker {
     init(cheese) {
-        this.cheese = cheese;
+        this.cheese = cheese
     }
 
     ripen() {
-        print "Enjoy ripened " + this.cheese;
+        print "Enjoy ripened " + this.cheese
 
-        this.cheese = nil;
+        this.cheese = nil
     }
 }
 
-var maker = CheeseMaker("cheddar");
-maker.ripen();
+var maker = CheeseMaker("cheddar")
+maker.ripen()

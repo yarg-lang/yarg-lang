@@ -1,40 +1,40 @@
-import("gpio");
-import("timer");
+import("gpio")
+import("timer")
 
-var reps = 2;
+var reps = 2
 
 fun flash(count) {
-    gpio_init(pico_led);
-    gpio_set_direction(pico_led, true);
+    gpio_init(pico_led)
+    gpio_set_direction(pico_led, true)
 
-    var state = false;
-    var flashes = 0;
+    var state = false
+    var flashes = 0
 
     fun sleep() {
         while (true) {
-            sleep_ms(500);
-            yield 1;
+            sleep_ms(500)
+            yield 1
         }
     }
-    var sleeper = make_routine(sleep);
+    var sleeper = make_routine(sleep)
 
     fun toggle() {
         while (flashes < count * 2) {
-            state = !state;
-            if (state) { flashes = flashes + 1; }
-            gpio_put(pico_led, state);
-            flashes = flashes + resume(sleeper).result;
-            yield flashes;
+            state = !state
+            if (state) { flashes = flashes + 1 }
+            gpio_put(pico_led, state)
+            flashes = flashes + resume(sleeper).result
+            yield flashes
         }
-        return flashes;
+        return flashes
     }
 
-    var flasher = make_routine(toggle);
+    var flasher = make_routine(toggle)
 
-    var x = 0;
+    var x = 0
     while (x < count * 2) {
-        x = resume(flasher).result;
+        x = resume(flasher).result
     }
 }
 
-flash(reps);
+flash(reps)

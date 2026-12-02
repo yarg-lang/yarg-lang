@@ -1,31 +1,31 @@
 place struct {
-    uint32 cpuid;
-    uint32 gpio_in;
-    uint32 gpio_hi_in;
+    uint32 cpuid
+    uint32 gpio_in
+    uint32 gpio_hi_in
     struct {
-        uint32 rw;
-        uint32 set;
-        uint32 clr;
-        uint32 xor;
-        }@0x010 gpio_out;
+        uint32 rw
+        uint32 set
+        uint32 clr
+        uint32 xor
+        }@0x010 gpio_out
     struct {
-        uint32 rw;
-        uint32 set;
-        uint32 clr;
-        uint32 xor;
-        }@0x020 gpio_oe;
-    } @xd0000000 sio_hw;
+        uint32 rw
+        uint32 set
+        uint32 clr
+        uint32 xor
+        }@0x020 gpio_oe
+    } @xd0000000 sio_hw
 
 fun coreNum() {
-    return peek(sio_hw.cpuid);
+    return peek(sio_hw.cpuid)
 }
 
-var REG_ALIAS_RW_BITS  = uint32(0x0) << 12;
-var REG_ALIAS_XOR_BITS = uint32(0x1) << 12;
-var REG_ALIAS_SET_BITS = uint32(0x2) << 12;
-var REG_ALIAS_CLR_BITS = uint32(0x3) << 12;
+var REG_ALIAS_RW_BITS  = uint32(0x0) << 12
+var REG_ALIAS_XOR_BITS = uint32(0x1) << 12
+var REG_ALIAS_SET_BITS = uint32(0x2) << 12
+var REG_ALIAS_CLR_BITS = uint32(0x3) << 12
 
 fun reg_write_masked(rw, val, mask) { 
-    var reg = peek(rw);
-    poke rw, REG_ALIAS_XOR_BITS, (uint32(reg) ^ uint32(val)) & uint32(mask);
+    var reg = peek(rw)
+    poke rw, REG_ALIAS_XOR_BITS, (uint32(reg) ^ uint32(val)) & uint32(mask)
 }

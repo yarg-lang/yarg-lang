@@ -1,58 +1,58 @@
-import("pio");
-import("pio-instructions");
-import("clock");
-import("gpio");
-import("dma");
+import("pio")
+import("pio-instructions")
+import("clock")
+import("gpio")
+import("dma")
 
-var uint16[4] ws2812_program;
-var ws2812_wrap_target = 0;
-ws2812_program[0] = uint16(0x6321); // out    x, 1            side 0 [3]
-ws2812_program[1] = uint16(0x1223); // jmp    !x, 3           side 1 [2]
-ws2812_program[2] = uint16(0x1200); // jmp    0               side 1 [2]
-ws2812_program[3] = uint16(0xa242); // nop                    side 0 [2]
-var ws2812_wrap = 3;
+var uint16[4] ws2812_program
+var ws2812_wrap_target = 0
+ws2812_program[0] = uint16(0x6321) // out    x, 1            side 0 [3]
+ws2812_program[1] = uint16(0x1223) // jmp    !x, 3           side 1 [2]
+ws2812_program[2] = uint16(0x1200) // jmp    0               side 1 [2]
+ws2812_program[3] = uint16(0xa242) // nop                    side 0 [2]
+var ws2812_wrap = 3
 
-var ws2812_T1 = 3;
-var ws2812_T2 = 3;
-var ws2812_T3 = 4;
+var ws2812_T1 = 3
+var ws2812_T2 = 3
+var ws2812_T3 = 4
 
-var ws2812freq = 800000;
-var rgbw = false;
+var ws2812freq = 800000
+var rgbw = false
 
 fun local_write_masked(variable, val, mask) {
-    uint32 reg = uint32(variable) ^ ((uint32(variable) ^ uint32(val)) & uint32(mask));
-    return reg;
+    uint32 reg = uint32(variable) ^ ((uint32(variable) ^ uint32(val)) & uint32(mask))
+    return reg
 }
 
 fun ws2812_init(gpio_pin, pio_num, sm_num, offset) {
 
-    pio_add_program_at_offset(pio_num, ws2812_program, 0);
-    gpio_set_function(gpio_pin, gpio_func_pio[pio_num]);
+    pio_add_program_at_offset(pio_num, ws2812_program, 0)
+    gpio_set_function(gpio_pin, gpio_func_pio[pio_num])
 
-    poke pio[pio_num].sm[sm_num].execctrl, REG_ALIAS_CLR_BITS, 0x1 << PIO_SM_EXECCTRL_OUT_STICKY_LSB;
+    poke pio[pio_num].sm[sm_num].execctrl, REG_ALIAS_CLR_BITS, 0x1 << PIO_SM_EXECCTRL_OUT_STICKY_LSB
 
-    poke pio[pio_num].sm[sm_num].pinctrl, (uint32(1) << PIO_SM_PINCTRL_SET_COUNT_LSB) | (gpio_pin << PIO_SM_PINCTRL_SET_BASE_LSB);
-    uint16 instruction = pio_encode_instr_and_args(pio_instr_bits_set, pio_pindirs & uint32(7), 0x1f);
-    poke pio[pio_num].sm[sm_num].instr, uint32(instruction);
+    poke pio[pio_num].sm[sm_num].pinctrl, (uint32(1) << PIO_SM_PINCTRL_SET_COUNT_LSB) | (gpio_pin << PIO_SM_PINCTRL_SET_BASE_LSB)
+    uint16 instruction = pio_encode_instr_and_args(pio_instr_bits_set, pio_pindirs & uint32(7), 0x1f)
+    poke pio[pio_num].sm[sm_num].instr, uint32(instruction)
 
     uint32 shiftctrl = (uint32(1) << PIO_SM_SHIFTCTRL_IN_SHIFTDIR_LSB) |
                    (uint32(0) << PIO_SM_SHIFTCTRL_AUTOPUSH_LSB) |
-                   ((uint32(32) & uint32(0x1f)) << PIO_SM_SHIFTCTRL_PUSH_THRESH_LSB);
+                   ((uint32(32) & uint32(0x1f)) << PIO_SM_SHIFTCTRL_PUSH_THRESH_LSB)
 
     uint32 execctrl = (uint32(offset + ws2812_wrap_target) << PIO_SM_EXECCTRL_WRAP_BOTTOM_LSB) |
-                 (uint32(offset + ws2812_wrap) << PIO_SM_EXECCTRL_WRAP_TOP_LSB);
+                 (uint32(offset + ws2812_wrap) << PIO_SM_EXECCTRL_WRAP_TOP_LSB)
 
-    uint32 pinctrl = (uint32(1) << PIO_SM_PINCTRL_SIDESET_COUNT_LSB);
+    uint32 pinctrl = (uint32(1) << PIO_SM_PINCTRL_SIDESET_COUNT_LSB)
 
     execctrl = local_write_masked(execctrl, uint32(0) << PIO_SM_EXECCTRL_SIDE_EN_LSB | uint32(0) << PIO_SM_EXECCTRL_SIDE_PINDIR_LSB
-                                , PIO_SM_EXECCTRL_SIDE_EN_BITS | PIO_SM_EXECCTRL_SIDE_PINDIR_BITS);
+                                , PIO_SM_EXECCTRL_SIDE_EN_BITS | PIO_SM_EXECCTRL_SIDE_PINDIR_BITS)
 
     pinctrl = local_write_masked(pinctrl, uint32(gpio_pin) << PIO_SM_PINCTRL_SIDESET_BASE_LSB
-                                , PIO_SM_PINCTRL_SIDESET_BASE_BITS);
+                                , PIO_SM_PINCTRL_SIDESET_BASE_BITS)
 
-    uint32 rgbval = 32;
+    uint32 rgbval = 32
     if (!rgbw) {
-        rgbval = 24;
+        rgbval = 24
     }
     
     shiftctrl = local_write_masked(shiftctrl, (uint32(0) << PIO_SM_SHIFTCTRL_OUT_SHIFTDIR_LSB) |
@@ -60,44 +60,44 @@ fun ws2812_init(gpio_pin, pio_num, sm_num, offset) {
                 ((uint32(rgbval) & uint32(0x1f)) << PIO_SM_SHIFTCTRL_PULL_THRESH_LSB),
                 PIO_SM_SHIFTCTRL_OUT_SHIFTDIR_BITS |
                     PIO_SM_SHIFTCTRL_AUTOPULL_BITS |
-                    PIO_SM_SHIFTCTRL_PULL_THRESH_BITS);
+                    PIO_SM_SHIFTCTRL_PULL_THRESH_BITS)
     
     shiftctrl = local_write_masked(shiftctrl, 
                         PIO_FIFO_JOIN_TX << PIO_SM_SHIFTCTRL_FJOIN_TX_LSB
-                        , PIO_SM_SHIFTCTRL_FJOIN_TX_BITS | PIO_SM_SHIFTCTRL_FJOIN_RX_BITS);
+                        , PIO_SM_SHIFTCTRL_FJOIN_TX_BITS | PIO_SM_SHIFTCTRL_FJOIN_RX_BITS)
 
-    var uint32 sm_cycles_per_bit = uint32(ws2812_T1 + ws2812_T2 + ws2812_T3);
-    var uint32 sm_target_freq = uint32(ws2812freq) * sm_cycles_per_bit;
-    var uint32 sys_clock_hz = uint32(c_clock_get_hz(clock_sys));
-    var uint32 clkdiv_int_target = sys_clock_hz / sm_target_freq;
-    uint32 clkdiv_frac_target = 0;
+    var uint32 sm_cycles_per_bit = uint32(ws2812_T1 + ws2812_T2 + ws2812_T3)
+    var uint32 sm_target_freq = uint32(ws2812freq) * sm_cycles_per_bit
+    var uint32 sys_clock_hz = uint32(c_clock_get_hz(clock_sys))
+    var uint32 clkdiv_int_target = sys_clock_hz / sm_target_freq
+    uint32 clkdiv_frac_target = 0
     if (clkdiv_int_target != 0) {
-        clkdiv_frac_target = ((256 * sys_clock_hz) - (256 * sm_target_freq * clkdiv_int_target)) / sm_target_freq;
+        clkdiv_frac_target = ((256 * sys_clock_hz) - (256 * sm_target_freq * clkdiv_int_target)) / sm_target_freq
     }
     
-    var uint16 clkdiv_int = uint16(clkdiv_int_target);
-    var uint8 clkdiv_frac = uint8(clkdiv_frac_target);
+    var uint16 clkdiv_int = uint16(clkdiv_int_target)
+    var uint8 clkdiv_frac = uint8(clkdiv_frac_target)
 
     uint32 clkdiv = (uint32(clkdiv_frac) << PIO_SM_CLKDIV_FRAC_LSB) |
-                (uint32(clkdiv_int) << PIO_SM_CLKDIV_INT_LSB);
+                (uint32(clkdiv_int) << PIO_SM_CLKDIV_INT_LSB)
 
-    pio_sm_init(pio_num, sm_num, offset, clkdiv, execctrl, shiftctrl, pinctrl);
+    pio_sm_init(pio_num, sm_num, offset, clkdiv, execctrl, shiftctrl, pinctrl)
 
-    pio_sm_set_enabled(pio_num, sm_num, true);
+    pio_sm_set_enabled(pio_num, sm_num, true)
 }
 
 fun ws2812_set_pixels(channel, pixels) {
 
     // configure
-    poke dma.channel[channel].trans_count, len(pixels);
-    poke dma.channel[channel].read_addr, pin(pixels);
-    poke dma.channel[channel].write_addr, pin(pio[ws2812_pio].txf[ws2812_sm]);
+    poke dma.channel[channel].trans_count, len(pixels)
+    poke dma.channel[channel].read_addr, pin(pixels)
+    poke dma.channel[channel].write_addr, pin(pio[ws2812_pio].txf[ws2812_sm])
 
-    reg_write_masked(dma.channel[channel].al1_ctrl, 0x10, 0x10); // increment read addr
-    reg_write_masked(dma.channel[channel].al1_ctrl, 0x8, 0xc); // 32 bit
+    reg_write_masked(dma.channel[channel].al1_ctrl, 0x10, 0x10) // increment read addr
+    reg_write_masked(dma.channel[channel].al1_ctrl, 0x8, 0xc) // 32 bit
 
     // enable
-    reg_write_masked(dma.channel[channel].ctrl_trig, 0x1, 0x1);
+    reg_write_masked(dma.channel[channel].ctrl_trig, 0x1, 0x1)
 
     while((peek(dma.channel[channel].ctrl_trig) & 0x1000000) == 0x1000000) {
     }

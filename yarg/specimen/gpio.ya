@@ -1,152 +1,152 @@
-import("machine");
-import("irq");
+import("machine")
+import("irq")
 
-var pico_led = uint32(25);
+var pico_led = uint32(25)
 
-var GPIO_OUT = true;
-var GPIO_IN = false;
+var GPIO_OUT = true
+var GPIO_IN = false
 
-var gpio_func_ixp = 0;
-var gpio_func_spi = 1;
-var gpio_func_uart = 2;
-var gpio_func_i2c = 3;
-var gpio_func_pwm = 4;
-var gpio_func_sio = 5;
-var gpio_func_pio0 = 6;
-var gpio_func_pio1 = 7;
-var gpio_func_pio = [ gpio_func_pio0, gpio_func_pio1 ];
-var gpio_func_clock = 8;
-var gpio_func_usb = 9;
-var gpio_func_null = 31;
+var gpio_func_ixp = 0
+var gpio_func_spi = 1
+var gpio_func_uart = 2
+var gpio_func_i2c = 3
+var gpio_func_pwm = 4
+var gpio_func_sio = 5
+var gpio_func_pio0 = 6
+var gpio_func_pio1 = 7
+var gpio_func_pio = [ gpio_func_pio0, gpio_func_pio1 ]
+var gpio_func_clock = 8
+var gpio_func_usb = 9
+var gpio_func_null = 31
 
-var GPIO_IRQ_EDGE_FALL = uint32(0x4);
-var GPIO_IRQ_EDGE_RISE = uint32(0x8);
-var NUM_BANK0_GPIOS = 30;
+var GPIO_IRQ_EDGE_FALL = uint32(0x4)
+var GPIO_IRQ_EDGE_RISE = uint32(0x8)
+var NUM_BANK0_GPIOS = 30
 
-var PADS_BANK0_GPIO_IE_BITS = uint32(0x00000040);
-var PADS_BANK0_GPIO_OD_BITS = uint32(0x00000080);
-
-place struct {
-    struct {
-        uint32 status;
-        uint32 ctrl;
-        }[NUM_BANK0_GPIOS] gpio;
-    uint32[4]@0x0f0 intr;
-    struct {
-        uint32[4] inte;
-        uint32[4] intf;
-        uint32[4] ints;
-        }[2]@0x100 proc;
-    struct {
-        uint32[4] inte;
-        uint32[4] intf;
-        uint32[4] ints;
-        } dormant_wake;
-    } @x40014000 io_bank0;
+var PADS_BANK0_GPIO_IE_BITS = uint32(0x00000040)
+var PADS_BANK0_GPIO_OD_BITS = uint32(0x00000080)
 
 place struct {
-    uint32 voltage_select;
-    uint32[NUM_BANK0_GPIOS] gpio;
-    uint32 swclk;
-    uint32 swd;
-    } @x4001c000 pads_bank0;
+    struct {
+        uint32 status
+        uint32 ctrl
+        }[NUM_BANK0_GPIOS] gpio
+    uint32[4]@0x0f0 intr
+    struct {
+        uint32[4] inte
+        uint32[4] intf
+        uint32[4] ints
+        }[2]@0x100 proc
+    struct {
+        uint32[4] inte
+        uint32[4] intf
+        uint32[4] ints
+        } dormant_wake
+    } @x40014000 io_bank0
+
+place struct {
+    uint32 voltage_select
+    uint32[NUM_BANK0_GPIOS] gpio
+    uint32 swclk
+    uint32 swd
+    } @x4001c000 pads_bank0
 
 fun gpio_set_direction(gpio, dir) {
 
     if (dir) {
-        poke sio_hw.gpio_oe.set, uint32(0x1) << uint32(gpio);
+        poke sio_hw.gpio_oe.set, uint32(0x1) << uint32(gpio)
     }
     else {
-        poke sio_hw.gpio_oe.clr, uint32(0x1) << uint32(gpio);
+        poke sio_hw.gpio_oe.clr, uint32(0x1) << uint32(gpio)
     }
 }
 
 fun gpio_put(gpio, value) {
 
     if (value) {
-        poke sio_hw.gpio_out.set, uint32(0x1) << uint32(gpio);
+        poke sio_hw.gpio_out.set, uint32(0x1) << uint32(gpio)
     }
     else {
-        poke sio_hw.gpio_out.clr, uint32(0x1) << uint32(gpio);
+        poke sio_hw.gpio_out.clr, uint32(0x1) << uint32(gpio)
     }
 }
 
 fun gpio_get(gpio) {
-    return ((peek(sio_hw.gpio_in) >> uint32(gpio)) & uint32(0x1)) == uint32(0x1);
+    return ((peek(sio_hw.gpio_in) >> uint32(gpio)) & uint32(0x1)) == uint32(0x1)
 }
 
 fun gpio_init(gpio) {
-    gpio_set_direction(gpio, GPIO_IN);
-    gpio_put(gpio, false);
-    gpio_set_function(gpio, gpio_func_sio);
+    gpio_set_direction(gpio, GPIO_IN)
+    gpio_put(gpio, false)
+    gpio_set_function(gpio, gpio_func_sio)
 }
 
 fun gpio_set_function(gpio, function) {
 
     // Set input enable on, output disable off
     reg_write_masked(pads_bank0.gpio[gpio], 
-                 PADS_BANK0_GPIO_IE_BITS, PADS_BANK0_GPIO_IE_BITS | PADS_BANK0_GPIO_OD_BITS);
+                 PADS_BANK0_GPIO_IE_BITS, PADS_BANK0_GPIO_IE_BITS | PADS_BANK0_GPIO_OD_BITS)
 
-    poke io_bank0.gpio[gpio].ctrl, uint32(function);
+    poke io_bank0.gpio[gpio].ctrl, uint32(function)
 }
 
 fun gpio_acknowledge_irq(gpio, events) {
 
-    poke io_bank0.intr[(gpio / 8)], uint32(events) << (4 * (uint32(gpio) % uint32(8)));
+    poke io_bank0.intr[(gpio / 8)], uint32(events) << (4 * (uint32(gpio) % uint32(8)))
 }
 
 var struct {
-    irq_routine;
-    pinned_routine;
-    }[2] gpio_handlers;
+    irq_routine
+    pinned_routine
+    }[2] gpio_handlers
 
 fun gpio_set_irq_routine(response) {
-    var core = coreNum();
-    var GPIO_IRQ_CALLBACK_ORDER_PRIORITY = 0;
+    var core = coreNum()
+    var GPIO_IRQ_CALLBACK_ORDER_PRIORITY = 0
 
     fun irq_response() {
         for (var gpio = 0; gpio < NUM_BANK0_GPIOS; gpio= gpio + 8) {
-            var events8 = peek(io_bank0.proc[core].ints[gpio >> 3]);
+            var events8 = peek(io_bank0.proc[core].ints[gpio >> 3])
         
             for(var i = gpio; (events8 != 0) and (i < (gpio + 8)); i = i + 1) {
-                var events = events8 & 0xf;
+                var events = events8 & 0xf
                 if (events != 0) {
-                    gpio_acknowledge_irq(i, events);
-                    response(i, events);
+                    gpio_acknowledge_irq(i, events)
+                    response(i, events)
                 }
-                events8 = events8 >> 4;
+                events8 = events8 >> 4
             }
         }
     }
 
     fun setup_routine() {
         if (response) {
-            gpio_handlers[core].irq_routine = make_routine(irq_response);
-            gpio_handlers[core].pinned_routine = pin(gpio_handlers[core].irq_routine);
-            irq_add_shared_handler(io_irq_bank0, gpio_handlers[core].pinned_routine, GPIO_IRQ_CALLBACK_ORDER_PRIORITY);
+            gpio_handlers[core].irq_routine = make_routine(irq_response)
+            gpio_handlers[core].pinned_routine = pin(gpio_handlers[core].irq_routine)
+            irq_add_shared_handler(io_irq_bank0, gpio_handlers[core].pinned_routine, GPIO_IRQ_CALLBACK_ORDER_PRIORITY)
         }
     }
 
     if (!gpio_handlers[core].pinned_routine) {
-        setup_routine();
+        setup_routine()
     } else {
-        irq_remove_handler(io_irq_bank0, gpio_handlers[core].pinned_routine);
-        gpio_handlers[core].pinned_routine = nil;
-        gpio_handlers[core].irq_routine = nil;
-        setup_routine();
+        irq_remove_handler(io_irq_bank0, gpio_handlers[core].pinned_routine)
+        gpio_handlers[core].pinned_routine = nil
+        gpio_handlers[core].irq_routine = nil
+        setup_routine()
     }
 }
 
 fun gpio_set_irq_enabled(gpio, events, enabled) {
-    gpio_acknowledge_irq(gpio, events);
+    gpio_acknowledge_irq(gpio, events)
 
-    events = events << (4 * (uint32(gpio) % uint32(8)));
+    events = events << (4 * (uint32(gpio) % uint32(8)))
 
     if (enabled) {
-        poke io_bank0.proc[coreNum()].inte[uint32(gpio) >> uint32(3)], uint32(REG_ALIAS_SET_BITS), uint32(events);
+        poke io_bank0.proc[coreNum()].inte[uint32(gpio) >> uint32(3)], uint32(REG_ALIAS_SET_BITS), uint32(events)
     }
     else {
-        poke io_bank0.proc[coreNum()].inte[uint32(gpio) >> uint32(3)], uint32(REG_ALIAS_CLR_BITS), uint32(events);
+        poke io_bank0.proc[coreNum()].inte[uint32(gpio) >> uint32(3)], uint32(REG_ALIAS_CLR_BITS), uint32(events)
     }
 }
 

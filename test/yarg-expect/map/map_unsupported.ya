@@ -1,1 +1,1 @@
-var any[any] map; // expect runtime error: Unsupported map key type.
+var any[any] map // expect runtime error: Unsupported map key type.

@@ -1,67 +1,67 @@
 class Toggle {
   init(startState) {
-    this.state = startState;
+    this.state = startState
   }
 
-  value() { return this.state; }
+  value() { return this.state }
 
   activate() {
-    this.state = !this.state;
-    return this;
+    this.state = !this.state
+    return this
   }
 }
 
 class NthToggle < Toggle {
   init(startState, maxCounter) {
-    super.init(startState);
-    this.countMax = maxCounter;
-    this.count = 0;
+    super.init(startState)
+    this.countMax = maxCounter
+    this.count = 0
   }
 
   activate() {
-    this.count = this.count + 1;
+    this.count = this.count + 1
     if (this.count >= this.countMax) {
-      super.activate();
-      this.count = 0;
+      super.activate()
+      this.count = 0
     }
 
-    return this;
+    return this
   }
 }
 
-var n = 2000;
-print "method_call: iterations: " + string(n);
-var begin = clock();
-var val = true;
-var toggle = Toggle(val);
+var n = 2000
+print "method_call: iterations: " + string(n)
+var begin = clock()
+var val = true
+var toggle = Toggle(val)
 
 for (var i = 0; i < n; i = i + 1) {
-  val = toggle.activate().value();
-  val = toggle.activate().value();
-  val = toggle.activate().value();
-  val = toggle.activate().value();
-  val = toggle.activate().value();
-  val = toggle.activate().value();
-  val = toggle.activate().value();
-  val = toggle.activate().value();
-  val = toggle.activate().value();
-  val = toggle.activate().value();
+  val = toggle.activate().value()
+  val = toggle.activate().value()
+  val = toggle.activate().value()
+  val = toggle.activate().value()
+  val = toggle.activate().value()
+  val = toggle.activate().value()
+  val = toggle.activate().value()
+  val = toggle.activate().value()
+  val = toggle.activate().value()
+  val = toggle.activate().value()
 }
 
-val = true;
-var ntoggle = NthToggle(val, 3);
+val = true
+var ntoggle = NthToggle(val, 3)
 
 for (var i = 0; i < n; i = i + 1) {
-  val = ntoggle.activate().value();
-  val = ntoggle.activate().value();
-  val = ntoggle.activate().value();
-  val = ntoggle.activate().value();
-  val = ntoggle.activate().value();
-  val = ntoggle.activate().value();
-  val = ntoggle.activate().value();
-  val = ntoggle.activate().value();
-  val = ntoggle.activate().value();
-  val = ntoggle.activate().value();
+  val = ntoggle.activate().value()
+  val = ntoggle.activate().value()
+  val = ntoggle.activate().value()
+  val = ntoggle.activate().value()
+  val = ntoggle.activate().value()
+  val = ntoggle.activate().value()
+  val = ntoggle.activate().value()
+  val = ntoggle.activate().value()
+  val = ntoggle.activate().value()
+  val = ntoggle.activate().value()
 }
-var elapsed = clock() - begin;
-print "Time: " + string(elapsed);
+var elapsed = clock() - begin
+print "Time: " + string(elapsed)

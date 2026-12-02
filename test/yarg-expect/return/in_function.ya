@@ -1,6 +1,6 @@
 fun f() {
-  return "ok";
-  print "bad";
+  return "ok"
+  print "bad"
 }
 
-print f(); // expect: ok
+print f() // expect: ok

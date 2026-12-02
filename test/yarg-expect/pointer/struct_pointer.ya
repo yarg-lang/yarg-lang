@@ -1,18 +1,18 @@
-var test = new(struct { i; });
-print *test.i;  // expect: nil
-*test.i = 42;
-print *test.i;  // expect: 42
-test = new(struct { uint32 i; bool j; });
-print *test.i;  // expect: 0
-*test.i = 78;
-print *test.i;  // expect: 78
-*test.j = true;
-print *test.j;  // expect: true
-test = new(struct { uint32 i; struct {uint32 ctrl; uint32 flags; } j;});
-print *test.i;  // expect: 0
-print *test.j.ctrl;  // expect: 0
-print *test.j.flags; // expect: 0
-*test.j.flags = 0x5;
-print *test.j.flags; // expect: 5
-*test.j.ctrl = 0x10;
-print *test.j.ctrl; // expect: 16
+var test = new(struct { i })
+print *test.i  // expect: nil
+*test.i = 42
+print *test.i  // expect: 42
+test = new(struct { uint32 i; bool j })
+print *test.i  // expect: 0
+*test.i = 78
+print *test.i  // expect: 78
+*test.j = true
+print *test.j  // expect: true
+test = new(struct { uint32 i; struct {uint32 ctrl; uint32 flags } j})
+print *test.i  // expect: 0
+print *test.j.ctrl  // expect: 0
+print *test.j.flags // expect: 0
+*test.j.flags = 0x5
+print *test.j.flags // expect: 5
+*test.j.ctrl = 0x10
+print *test.j.ctrl // expect: 16

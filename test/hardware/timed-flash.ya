@@ -1,28 +1,28 @@
-import("gpio");
-import("timer");
+import("gpio")
+import("timer")
 
-var reps = 2;
+var reps = 2
 
 fun flash(seconds) {
-    gpio_init(pico_led);
-    gpio_set_direction(pico_led, true);
+    gpio_init(pico_led)
+    gpio_set_direction(pico_led, true)
 
-    var state = false;
+    var state = false
 
     fun toggle() {
-        state = !state;
-        gpio_put(pico_led, state);
+        state = !state
+        gpio_put(pico_led, state)
     }
 
-    var done = make_channel();
+    var done = make_channel()
     fun complete() {
-        share(done, true);
+        share(done, true)
     }
 
-    repeating_alarm_ms(0, 500, toggle);
+    repeating_alarm_ms(0, 500, toggle)
     alarm_in_ms(1, uint32(seconds) * 1000, complete); 
     receive(done); 
     cancel_repeating_alarm(0); 
 }
 
-flash(reps);
+flash(reps)

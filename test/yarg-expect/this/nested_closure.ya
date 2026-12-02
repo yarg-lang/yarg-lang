@@ -3,17 +3,17 @@ class Foo {
     fun f() {
       fun g() {
         fun h() {
-          return this.toString();
+          return this.toString()
         }
-        return h;
+        return h
       }
-      return g;
+      return g
     }
-    return f;
+    return f
   }
 
-  toString() { return "Foo"; }
+  toString() { return "Foo" }
 }
 
-var closure = Foo().getClosure();
-print closure()()(); // expect: Foo
+var closure = Foo().getClosure()
+print closure()()() // expect: Foo

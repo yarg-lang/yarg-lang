@@ -1,10 +1,10 @@
 fun input(n) {
-    print n;
-    yield n - 1;
+    print n
+    yield n - 1
 }
 
-var coro = make_routine(input);
+var coro = make_routine(input)
 
-print resume(coro, 10).result;
+print resume(coro, 10).result
 // expect: 10
 // expect: 9

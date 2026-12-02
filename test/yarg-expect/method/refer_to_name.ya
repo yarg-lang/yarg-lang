@@ -1,7 +1,7 @@
 class Foo {
   method() {
-    print method; // expect runtime error: Undefined variable (OP_GET_GLOBAL) 'method'.
+    print method // expect runtime error: Undefined variable (OP_GET_GLOBAL) 'method'.
   }
 }
 
-Foo().method();
+Foo().method()

@@ -1,1 +1,1 @@
-123.foo; // expect runtime error: Undefined property 'foo' on int. Only 'overflow' is available.
+123.foo // expect runtime error: Undefined property 'foo' on int. Only 'overflow' is available.

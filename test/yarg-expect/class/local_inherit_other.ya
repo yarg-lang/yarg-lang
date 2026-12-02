@@ -2,7 +2,7 @@ class A {}
 
 fun f() {
   class B < A {}
-  return B;
+  return B
 }
 
-print f(); // expect: B
+print f() // expect: B

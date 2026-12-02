@@ -1,22 +1,22 @@
-var any test;
-var int32 counter = 6;
-var bool isTrue = true;
-var mfloat64 aFloat = 0.0;
-var uint32 aUint = 0xFFFFFFFF;
-var string aString = "Hello, World!";
-var any[10] aArray;
-var asBefore;
+var any test
+var int32 counter = 6
+var bool isTrue = true
+var mfloat64 aFloat = 0.0
+var uint32 aUint = 0xFFFFFFFF
+var string aString = "Hello, World!"
+var any[10] aArray
+var asBefore
 
-print isTrue; // expect: true
-print aFloat; // expect: 0.00000
-print aUint;  // expect: 4294967295
-print aString; // expect: Hello, World!
-print asBefore; // expect: nil
-print test;     // expect: nil
-print aArray; // expect: Type:any[10]:[nil, nil, nil, nil, nil, nil, nil, nil, nil, nil]
+print isTrue // expect: true
+print aFloat // expect: 0.00000
+print aUint  // expect: 4294967295
+print aString // expect: Hello, World!
+print asBefore // expect: nil
+print test     // expect: nil
+print aArray // expect: Type:any[10]:[nil, nil, nil, nil, nil, nil, nil, nil, nil, nil]
 
-test = 10;
-asBefore = test;
-print asBefore; // expect: 10
-asBefore = "test";
-print asBefore; // expect: test
+test = 10
+asBefore = test
+print asBefore // expect: 10
+asBefore = "test"
+print asBefore // expect: test

@@ -1,28 +1,28 @@
 class Zoo {
   init() {
-    this.aarvark  = 1;
-    this.baboon   = 1;
-    this.cat      = 1;
-    this.donkey   = 1;
-    this.elephant = 1;
-    this.fox      = 1;
+    this.aarvark  = 1
+    this.baboon   = 1
+    this.cat      = 1
+    this.donkey   = 1
+    this.elephant = 1
+    this.fox      = 1
   }
-  ant()    { return this.aarvark; }
-  banana() { return this.baboon; }
-  tuna()   { return this.cat; }
-  hay()    { return this.donkey; }
-  grass()  { return this.elephant; }
-  mouse()  { return this.fox; }
+  ant()    { return this.aarvark }
+  banana() { return this.baboon }
+  tuna()   { return this.cat }
+  hay()    { return this.donkey }
+  grass()  { return this.elephant }
+  mouse()  { return this.fox }
 }
 
-var batch_size = 100;
-var run_time = 10;
-var zoo = Zoo();
-var sum = 0;
-print "zoo_batch: iterations: " + string(batch_size) + " per batch, for " + string(run_time) + " seconds";
+var batch_size = 100
+var run_time = 10
+var zoo = Zoo()
+var sum = 0
+print "zoo_batch: iterations: " + string(batch_size) + " per batch, for " + string(run_time) + " seconds"
 
-var begin = int(clock());
-var batch = 0;
+var begin = int(clock())
+var batch = 0
 while (int(clock()) - begin < run_time) {
   for (var i = 0; i < batch_size; i = i + 1) {
     sum = sum + zoo.ant()
@@ -30,9 +30,9 @@ while (int(clock()) - begin < run_time) {
               + zoo.tuna()
               + zoo.hay()
               + zoo.grass()
-              + zoo.mouse();
+              + zoo.mouse()
   }
-  batch = batch + 1;
+  batch = batch + 1
 }
 
-print "zoo_batch: batches: " + string(batch);
+print "zoo_batch: batches: " + string(batch)

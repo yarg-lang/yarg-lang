@@ -1,13 +1,13 @@
-var a = "global";
+var a = "global"
 
 {
   fun assign() {
-    a = "assigned";
+    a = "assigned"
   }
 
-  var a = "inner";
-  assign();
-  print a; // expect: inner
+  var a = "inner"
+  assign()
+  print a // expect: inner
 }
 
-print a; // expect: assigned
+print a // expect: assigned

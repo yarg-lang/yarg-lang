@@ -1,16 +1,16 @@
 var struct {
-    int32 x;
-    struct { a; bool b; } y;
-    } pair;
-print pair.x;        // expect: 0
-pair.x = 10;
-print pair.x;        // expect: 10
-print pair.y;        // expect: struct{|2:48|nil; false; }
-var test = pair.y;
-test.a = 42;
-test.b = true;
-print test.a;        // expect: 42
-print test.b;        // expect: true
-print pair.y.b;      // expect: false
-print pair.y.a;      // expect: nil
-pair = nil;          // expect runtime error: Cannot set global variable to incompatible type.
+    int32 x
+    struct { a; bool b } y
+    } pair
+print pair.x        // expect: 0
+pair.x = 10
+print pair.x        // expect: 10
+print pair.y        // expect: struct{|2:48|nil; false }
+var test = pair.y
+test.a = 42
+test.b = true
+print test.a        // expect: 42
+print test.b        // expect: true
+print pair.y.b      // expect: false
+print pair.y.a      // expect: nil
+pair = nil          // expect runtime error: Cannot set global variable to incompatible type.

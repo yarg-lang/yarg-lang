@@ -1,11 +1,11 @@
-var f;
+var f
 
 {
-  var local = "local";
+  var local = "local"
   fun f_() {
-    print local;
+    print local
   }
-  f = f_;
+  f = f_
 }
 
-f(); // expect: local
+f() // expect: local

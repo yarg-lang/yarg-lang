@@ -1,78 +1,78 @@
-var yarg_library_path = "";
-var int EX_DATAERR = 65;
-var hostArgs;
+var yarg_library_path = ""
+var int EX_DATAERR = 65
+var hostArgs
 
 fun getRawHostArgument(name) {
     for (var i = 0; i < int(host_argc()); i = i + 1) {
         if (host_argn(i) == name and i + 1 < int(host_argc())) {
-            return host_argn(i + 1);
+            return host_argn(i + 1)
         }
     }
-    return nil;
+    return nil
 }
 
 fun getArgument(name) {
     for (var i = 0; i < len(hostArgs); i = i + 1) {
         if (hostArgs[i] == name and i + 1 < len(hostArgs)) {
-            return hostArgs[i + 1];
+            return hostArgs[i + 1]
         }
     }
-    return nil;
+    return nil
 }
 
 fun getBoolArgument(name) {
     for (var i = 0; i < len(hostArgs); i = i + 1) {
         if (hostArgs[i] == name) {
-            return true;
+            return true
         }
     }
-    return false;
+    return false
 }
 
-var libArg = getRawHostArgument("--lib");
+var libArg = getRawHostArgument("--lib")
 if (libArg != nil) {
-    yarg_library_path = libArg;
+    yarg_library_path = libArg
 }
-yarg_library_path = yarg_library_path + "/";
+yarg_library_path = yarg_library_path + "/"
 
-var yarg_source = vm_read_xip_file(2, 1);
+var yarg_source = vm_read_xip_file(2, 1)
 if (yarg_source == nil or yarg_source == "") {
-    print "Failed to read yarg.yb";
-    host_exitCode(EX_DATAERR);
+    print "Failed to read yarg.yb"
+    host_exitCode(EX_DATAERR)
 }
-var yarg_target = load(yarg_source).result;
+var yarg_target = load(yarg_source).result
 if (yarg_target == nil) {
-    print "Failed to load yarg.yb";
-    host_exitCode(EX_DATAERR);
+    print "Failed to load yarg.yb"
+    host_exitCode(EX_DATAERR)
 }
-yarg_target();
+yarg_target()
 
 if (int(host_argc()) == 4 or (int(host_argc()) > 4 and host_argn(4) == "--")) {
-    var argsCount = 1;
+    var argsCount = 1
     if (int(host_argc()) > 4) {
-        argsCount = int(host_argc()) - 4;
+        argsCount = int(host_argc()) - 4
     }
-    hostArgs = new(any[argsCount]);
-    hostArgs[0] = host_argn(3);
+    hostArgs = new(any[argsCount])
+    hostArgs[0] = host_argn(3)
 
     if (int(host_argc()) > 4 and host_argn(4) == "--") {
         for (var i = 5; i < int(host_argc()); i = i + 1) {
-            hostArgs[i - 5 + 1] = host_argn(i);
+            hostArgs[i - 5 + 1] = host_argn(i)
         }
     }
 
-    var source = read_yarg_source(hostArgs[0]);
+    var source = read_yarg_source(hostArgs[0])
 
-    var target = load(source);
+    var target = load(source)
     if (target.errors == nil) {
-        target.result();
+        target.result()
     } else {
         for (var i = 0; i < len(target.errors); i = i + 1) {
-            c_stderr_puts(target.errors[i]);
-            c_stderr_put_newline();
+            c_stderr_puts(target.errors[i])
+            c_stderr_put_newline()
         }
-        host_exitCode(EX_DATAERR);
+        host_exitCode(EX_DATAERR)
     }
 } else {
-    repl();
+    repl()
 }

@@ -1,1 +1,1 @@
--"s"; // expect runtime error: Operand must be a number or integer.
+-"s" // expect runtime error: Operand must be a number or integer.

@@ -1,26 +1,26 @@
-var f;
-var g;
+var f
+var g
 
 {
-  var string local = "local";
+  var string local = "local"
   fun f_() {
-    print local;
-    local = "after f";
-    print local;
+    print local
+    local = "after f"
+    print local
   }
-  f = f_;
+  f = f_
 
   fun g_() {
-    print local;
-    local = 10; // expect runtime error: Cannot set local variable to incompatible type.
-    print local;
+    print local
+    local = 10 // expect runtime error: Cannot set local variable to incompatible type.
+    print local
   }
-  g = g_;
+  g = g_
 }
 
-f();
+f()
 // expect: local
 // expect: after f
 
-g();
+g()
 // expect: after f

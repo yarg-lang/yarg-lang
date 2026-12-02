@@ -1,63 +1,63 @@
 class Tree {
   init(item, depth) {
-    this.item = item;
-    this.depth = depth;
+    this.item = item
+    this.depth = depth
     if (depth > 0) {
-      var item2 = item + item;
-      depth = depth - 1;
-      this.left = Tree(item2 - 1, depth);
-      this.right = Tree(item2, depth);
+      var item2 = item + item
+      depth = depth - 1
+      this.left = Tree(item2 - 1, depth)
+      this.right = Tree(item2, depth)
     } else {
-      this.left = nil;
-      this.right = nil;
+      this.left = nil
+      this.right = nil
     }
   }
 
   check() {
     if (this.left == nil) {
-      return this.item;
+      return this.item
     }
 
-    return this.item + this.left.check() - this.right.check();
+    return this.item + this.left.check() - this.right.check()
   }
 }
 
-var minDepth = 4;
-var maxDepth = 6;
-var stretchDepth = maxDepth + 1;
+var minDepth = 4
+var maxDepth = 6
+var stretchDepth = maxDepth + 1
 
-print "binary_trees: min depth: " + string(minDepth) + ", max depth: " + string(maxDepth);
+print "binary_trees: min depth: " + string(minDepth) + ", max depth: " + string(maxDepth)
 
-var begin = clock();
+var begin = clock()
 
-var longLivedTree = Tree(0, maxDepth);
+var longLivedTree = Tree(0, maxDepth)
 
 // iterations = 2 ** maxDepth
-var iterations = 1;
-var d = 0;
+var iterations = 1
+var d = 0
 while (d < maxDepth) {
-  iterations = iterations * 2;
-  d = d + 1;
+  iterations = iterations * 2
+  d = d + 1
 }
 
-var depth = minDepth;
+var depth = minDepth
 while (depth < stretchDepth) {
-  var check = 0;
-  var i = 1;
+  var check = 0
+  var i = 1
   while (i <= iterations) {
-    check = check + Tree(i, depth).check() + Tree(-i, depth).check();
-    i = i + 1;
+    check = check + Tree(i, depth).check() + Tree(-i, depth).check()
+    i = i + 1
   }
 
-  print "num trees:" + string(iterations * 2);
-  print "depth:" + string(depth);
-  print "check:" + string(check);
+  print "num trees:" + string(iterations * 2)
+  print "depth:" + string(depth)
+  print "check:" + string(check)
 
-  iterations = iterations / 4;
-  depth = depth + 2;
+  iterations = iterations / 4
+  depth = depth + 2
 }
-var elapsed = clock() - begin;
+var elapsed = clock() - begin
 
-print "long lived tree of depth:" + string(maxDepth);
-print "check:" + string(longLivedTree.check());
-print "elapsed:" + string(elapsed);
+print "long lived tree of depth:" + string(maxDepth)
+print "check:" + string(longLivedTree.check())
+print "elapsed:" + string(elapsed)
