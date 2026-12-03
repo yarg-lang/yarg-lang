@@ -167,6 +167,10 @@ static void synchronize(ObjParser* parser) {
             case TOKEN_PRINT:
             case TOKEN_RETURN:
             case TOKEN_LOAD:
+            case TOKEN_POKE:
+            case TOKEN_STMT_ERROR:
+            case TOKEN_PLACE:
+            case TOKEN_YIELD:
                 return;
             
             default:
