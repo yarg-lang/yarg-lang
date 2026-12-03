@@ -546,7 +546,7 @@ Token makeAndReturnToken(ObjScanner* scanner, TokenType type) {
 }
 
 Token returnInsertedSemicolon(ObjScanner* scanner) {
-    Token token = makeToken(scanner, TOKEN_SEMICOLON);
+    Token token = makeToken(scanner, TOKEN_STMT_SEPARATOR);
     if (scanner->previous_token) {
         token.line = scanner->previous_token->line;
     }

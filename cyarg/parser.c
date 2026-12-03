@@ -99,6 +99,8 @@ void errorAt(ObjParser* parser, Token* token, const char* report) {
         messageLength += 7; // strlen(" at end");
     } else if (token->type == TOKEN_ERROR) {
         // Nothing.
+    } else if (token->type == TOKEN_STMT_SEPARATOR) {
+        messageLength += 26; // strlen(" at expected statement end")
     } else {
         messageLength += 6; // strlen(" at ''")
         messageLength += token->length;
@@ -111,6 +113,8 @@ void errorAt(ObjParser* parser, Token* token, const char* report) {
         strcat(message, " at end");
     } else if (token->type == TOKEN_ERROR) {
         // Nothing.
+    } else if (token->type == TOKEN_STMT_SEPARATOR) {
+        strcat(message, " at expected statement end");
     } else {
         strcat(message, " at '");
         strncat(message, token->start, token->length);
@@ -128,7 +132,11 @@ void error(ObjParser* parser, const char* message) {
 }
 
 void errorAtCurrent(ObjParser* parser, const char* message) {
-    errorAt(parser, &parser->current, message);
+    if (parser->current.type == TOKEN_STMT_SEPARATOR) {
+        error(parser, message);
+    } else {
+        errorAt(parser, &parser->current, message);
+    }
 }
 
 bool check(ObjParser* parser, TokenType type) {
@@ -152,11 +160,19 @@ static bool match(ObjParser* parser, TokenType type) {
     return true;
 }
 
+static bool matchStatementSeparator(ObjParser* parser) {
+    if (!check(parser, TOKEN_STMT_SEPARATOR) && !check(parser, TOKEN_SEMICOLON)) return false;
+    advance(parser);
+    return true;
+}
+
 static void synchronize(ObjParser* parser) {
     parser->panicMode = false;
 
     while (parser->current.type != TOKEN_EOF) {
-        if (parser->previous.type == TOKEN_SEMICOLON) return;
+        if (parser->previous.type == TOKEN_SEMICOLON
+            || parser->previous.type == TOKEN_STMT_SEPARATOR) return;
+
         switch (parser->current.type) {
             case TOKEN_CLASS:
             case TOKEN_FUN:
@@ -183,6 +199,16 @@ static void synchronize(ObjParser* parser) {
 
 void consume(ObjParser* parser, TokenType type, const char* message) {
     if (parser->current.type == type) {
+        advance(parser);
+        return;
+    }
+
+    errorAtCurrent(parser, message);
+}
+
+void consumeStatementSeparator(ObjParser* parser, const char* message) {
+    if (parser->current.type == TOKEN_STMT_SEPARATOR
+        || parser->current.type == TOKEN_SEMICOLON) {
         advance(parser);
         return;
     }
@@ -462,7 +488,7 @@ static ObjStmtFieldDeclaration* fieldStmt(ObjParser* parser) {
     ObjStmtFieldDeclaration* field = (ObjStmtFieldDeclaration*) pushNewStmtDeclaration(parser->context, OBJ_STMT_FIELDDECLARATION, parser->previous.start, parser->previous.length, parser->previous.line);
     field->type = type;
     field->offset = offset;
-    consume(parser, TOKEN_SEMICOLON, "Expect ';' after field declaration.");
+    consumeStatementSeparator(parser, "Expected next statement after field declaration.");
 
     popWorkingNode(parser);
     popWorkingNode(parser);
@@ -796,6 +822,7 @@ static AstParseRule rules[] = {
     [TOKEN_MINUS]                = {unary,     binary, PREC_TERM},
     [TOKEN_PLUS]                 = {NULL,      binary, PREC_TERM},
     [TOKEN_SEMICOLON]            = {NULL,      NULL,   PREC_NONE},
+    [TOKEN_STMT_SEPARATOR]       = {NULL,      NULL,   PREC_NONE},
     [TOKEN_SLASH]                = {NULL,      binary, PREC_FACTOR},
     [TOKEN_STAR]                 = {unaryPlace,binary, PREC_FACTOR},
     [TOKEN_BAR]                  = {NULL,      binary, PREC_TERM},
@@ -924,13 +951,13 @@ static ObjExpr* expression(ObjParser* parser) {
 static ObjStmtExpression* expressionStatement(ObjParser* parser, ObjType type, bool expectExpression, const char* msg) {
     ObjStmtExpression* stmt = (ObjStmtExpression*) pushNewStmt(parser->context, type, parser->current.line);
     
-    if (match(parser, TOKEN_SEMICOLON)) {
+    if (matchStatementSeparator(parser)) {
         if (expectExpression) {
             error(parser, "Expression expected.");
         }
     } else {
         stmt->expression = expression(parser);
-        consume(parser, TOKEN_SEMICOLON, msg);
+        consumeStatementSeparator(parser, msg);
     }
     pop(parser->context);
     return stmt;
@@ -947,7 +974,7 @@ static ObjStmtPoke* pokeStatement(ObjParser* parser) {
         stmt->assignment = NULL;
         stmt->assignment = expression(parser);
     }
-    consume(parser, TOKEN_SEMICOLON, "Expect ';' after value.");
+    consumeStatementSeparator(parser, "Expected next statement after value.");
     pop(parser->context);
     return stmt;
 }
@@ -1007,7 +1034,7 @@ static ObjStmt* varDeclaration(ObjParser* parser) {
     if (match(parser, TOKEN_EQUAL)) {
         decl->initialiser = expression(parser);
     }
-    consume(parser, TOKEN_SEMICOLON, "Expect ';' after variable declaration");
+    consumeStatementSeparator(parser, "Expected next statement after variable declaration");
 
     if (typeExpr) {
         popWorkingNode(parser);
@@ -1038,6 +1065,9 @@ ObjStmt* ifStatement(ObjParser* parser) {
     consume(parser, TOKEN_LEFT_PAREN, "Expect '(' after 'if'.");
     ctrl->test = expression(parser);
     consume(parser, TOKEN_RIGHT_PAREN, "Expect ')' after condition.");
+    if (check(parser, TOKEN_STMT_SEPARATOR)) {
+        error(parser, "expect { to start block on same line.");
+    }
 
     ctrl->ifStmt = statement(parser);
     if (match(parser, TOKEN_ELSE)) {
@@ -1055,6 +1085,10 @@ ObjStmtWhile* whileStatement(ObjParser* parser) {
     loop->test = expression(parser);
     consume(parser, TOKEN_RIGHT_PAREN, "Expect ')' after condition.");
 
+    if (check(parser, TOKEN_STMT_SEPARATOR)) {
+        error(parser, "expect { to start block on same line.");
+    }
+
     loop->loop = statement(parser);
 
     pop(parser->context);
@@ -1066,22 +1100,26 @@ static ObjStmtFor* forStatement(ObjParser* parser) {
     ObjStmtFor* loop = (ObjStmtFor*) pushNewStmt(parser->context, OBJ_STMT_FOR, parser->previous.line);
 
     consume(parser, TOKEN_LEFT_PAREN, "Expect '(' after 'for'.");
-    if (match(parser, TOKEN_SEMICOLON)) {
+    if (matchStatementSeparator(parser)) {
         // No initializer.
     } else if (match(parser, TOKEN_VAR)) {
         loop->initializer = varDeclaration(parser);
     } else {
-        loop->initializer = (ObjStmt*) expressionStatement(parser, OBJ_STMT_EXPRESSION, true, "Expect ';' after expression.");
+        loop->initializer = (ObjStmt*) expressionStatement(parser, OBJ_STMT_EXPRESSION, true, "Expected next statement after expression.");
     }
 
-    if (!match(parser, TOKEN_SEMICOLON)) {
+    if (!matchStatementSeparator(parser)) {
         loop->condition = expression(parser);
-        consume(parser, TOKEN_SEMICOLON, "Expect ';' after loop condition.");
+        consumeStatementSeparator(parser, "Expected next statement after loop condition.");
     }
 
     if (!match(parser, TOKEN_RIGHT_PAREN)) {
         loop->loopExpression = expression(parser);
         consume(parser, TOKEN_RIGHT_PAREN, "Expect ')' after for clauses.");
+    }
+
+    if (check(parser, TOKEN_STMT_SEPARATOR)) {
+        error(parser, "expect { to start block on same line.");
     }
 
     loop->body = statement(parser);
@@ -1099,25 +1137,25 @@ ObjStmtBlock* blockStatement(ObjParser* parser) {
 
 ObjStmt* statement(ObjParser* parser) {
     if (match(parser, TOKEN_PRINT)) {
-        return (ObjStmt*) expressionStatement(parser, OBJ_STMT_PRINT, true, "Expect ';' after value.");
+        return (ObjStmt*) expressionStatement(parser, OBJ_STMT_PRINT, true, "Expected next statement after value.");
     } else if (match(parser, TOKEN_POKE)) {
         return (ObjStmt*) pokeStatement(parser);
     } else if (match(parser, TOKEN_STMT_ERROR)) {
-        return (ObjStmt*) expressionStatement(parser, OBJ_STMT_ERROR, true, "Expect ';' after error statement.");
+        return (ObjStmt*) expressionStatement(parser, OBJ_STMT_ERROR, true, "Expected next statement after error statement.");
     } else if (match(parser, TOKEN_FOR)) {
         return (ObjStmt*) forStatement(parser);
     } else if (match(parser, TOKEN_IF)) {
         return ifStatement(parser);
     } else if (match(parser, TOKEN_YIELD)) {
-        return (ObjStmt*) expressionStatement(parser, OBJ_STMT_YIELD, false, "Expect ';' after yield value.");
+        return (ObjStmt*) expressionStatement(parser, OBJ_STMT_YIELD, false, "Expected next statement after yield value.");
     } else if (match(parser, TOKEN_RETURN)) {
-        return (ObjStmt*) expressionStatement(parser, OBJ_STMT_RETURN, false, "Expect ';' after return value.");
+        return (ObjStmt*) expressionStatement(parser, OBJ_STMT_RETURN, false, "Expected next statement after return value.");
     } else if (match(parser, TOKEN_WHILE)) {
         return (ObjStmt*) whileStatement(parser);
     } else if (match(parser, TOKEN_LEFT_BRACE)) {
         return (ObjStmt*) blockStatement(parser);
     } else {
-        return (ObjStmt*) expressionStatement(parser, OBJ_STMT_EXPRESSION, true, "Expect ';' after expression.");
+        return (ObjStmt*) expressionStatement(parser, OBJ_STMT_EXPRESSION, true, "Expected next statement after expression.");
     }
 }
 
@@ -1135,6 +1173,11 @@ static ObjStmtFunDeclaration* funDeclaration(ObjParser* parser, const char* msg)
         } while (match(parser, TOKEN_COMMA));
     }
     consume(parser, TOKEN_RIGHT_PAREN, "Expect ')' after parameters.");
+
+    if (check(parser, TOKEN_STMT_SEPARATOR)) {
+        error(parser, "expect { to start block on same line.");
+    }
+
     consume(parser, TOKEN_LEFT_BRACE, "Expect '{' before function body.");
 
     block(parser, &fun->body);
@@ -1183,7 +1226,7 @@ static void placeAliasDeclaration(ObjParser* parser, ObjStmtPlaceDeclaration* pl
     appendPlaceAlias(parser->context, place, location, parser->previous.start, parser->previous.length);
 
     pop(parser->context);
-    consume(parser, TOKEN_SEMICOLON, "Expect ';' after place declaration.");
+    consumeStatementSeparator(parser, "Expected next statement after place declaration.");
 }
 
 static ObjStmtPlaceDeclaration* placeDeclaration(ObjParser* parser) {

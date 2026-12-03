@@ -60,7 +60,7 @@ typedef enum {
     TOKEN_TS_SYNC,
 
     // Special tokens.
-    TOKEN_ERROR, TOKEN_EOF
+    TOKEN_STMT_SEPARATOR, TOKEN_ERROR, TOKEN_EOF
 } TokenType;
 
 typedef struct {

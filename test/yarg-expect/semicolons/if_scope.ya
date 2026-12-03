@@ -1,0 +1,5 @@
+    var x = 0
+    if (x == 32) // Error at ')': expect { to start block on same line.
+    {
+        print x
+    }

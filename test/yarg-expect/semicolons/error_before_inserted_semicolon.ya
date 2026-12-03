@@ -1,0 +1,2 @@
+// [line 2] Error at '@xd00000000': Expect ',' after location.
+poke @xd00000000

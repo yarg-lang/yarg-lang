@@ -1,0 +1,5 @@
+fun test() // Error at ')': expect { to start block on same line.
+{
+    print 1
+}
+// Error at end: Expect '}' after block.

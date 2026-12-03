@@ -1,0 +1,16 @@
+// quirk: else does not have to be followed by { on the same line
+if (true) {
+    print 1
+} 
+else
+{
+    print 2
+}
+// expect: 1
+if (true) {
+    print 1
+} 
+else {
+    print 2
+}
+// expect: 1
