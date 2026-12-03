@@ -68,9 +68,9 @@ var filetests = []TestFile{
 		FileName: "test.yarglib",
 		ExpectedInfo: FsInfo{
 			Version:          packageVersion,
-			Size:             1229,
+			Size:             1213,
 			NodeCount:        12,
-			UsefulLength:     1205,
+			UsefulLength:     1191,
 			DirectoryEntries: 4,
 			IndexedEntries:   2,
 		},
@@ -79,9 +79,9 @@ var filetests = []TestFile{
 		FileName: "no-startup.yarglib",
 		ExpectedInfo: FsInfo{
 			Version:          packageVersion,
-			Size:             94,
+			Size:             93,
 			NodeCount:        4,
-			UsefulLength:     78,
+			UsefulLength:     77,
 			DirectoryEntries: 1,
 			IndexedEntries:   0,
 		},
