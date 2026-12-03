@@ -5,3 +5,4 @@ class B < A {
     super.
   } // Error at '}': Expect superclass method name.
 }
+// [line 9] Error at end: Expect '}' after block.

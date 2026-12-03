@@ -6,3 +6,4 @@ class B < A {
     super
   }
 }
+// [line 10] Error at end: Expect '}' after block.
