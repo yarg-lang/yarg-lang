@@ -56,33 +56,33 @@ This sample turns on the builtin LED for a Pico, manipulating the registers dire
 // the memory locations we need, see rp2040 datasheet: 
 // https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf
 
-var NUM_BANK0_GPIOS = 30;
+var NUM_BANK0_GPIOS = 30
 
 place struct {
-    uint32@0x014 gpio_out_set;
-    uint32@0x024 gpio_oe_set;
-    } @xd0000000 sio_hw;
+    uint32@0x014 gpio_out_set
+    uint32@0x024 gpio_oe_set
+    } @xd0000000 sio_hw
 
 place struct {
     struct {
-        uint32 status;
-        uint32 ctrl;
-        }[NUM_BANK0_GPIOS] gpio;
-    } @x40014000 io_bank0;
+        uint32 status
+        uint32 ctrl
+        }[NUM_BANK0_GPIOS] gpio
+    } @x40014000 io_bank0
 
 // the built in LED on a Pico.
-var pico_led = uint32(25);
-var gpio_field = uint32(0x1) << pico_led;
+var pico_led = uint32(25)
+var gpio_field = uint32(0x1) << pico_led
 
 // minimally configure a GPIO, assuming core was reset first.
-var GPIO_FUNC_SIO = 5;
+var GPIO_FUNC_SIO = 5
 
-poke io_bank0.gpio[pico_led].ctrl, GPIO_FUNC_SIO;
-poke sio_hw.gpio_oe_set, gpio_field;
+poke io_bank0.gpio[pico_led].ctrl, GPIO_FUNC_SIO
+poke sio_hw.gpio_oe_set, gpio_field
 
 
 // turn the LED on.
-poke sio_hw.gpio_out_set, gpio_field;
+poke sio_hw.gpio_out_set, gpio_field
 ```
 
 ### Button Press
@@ -95,57 +95,57 @@ Assumes a button is wired to GPIO 2, and a LED+Resistor are connected to GPIO 3.
 
 `yarg/specimen/hello_button.ya`:
 ``` 
-import("gpio");
+import("gpio")
 
 // GPIO pins to use
-var led_io = 12;
-var button_io = 11;
+var led_io = 12
+var button_io = 11
 
 fun button_routine(gpio, chan) {
 
-    var core = coreNum();
+    var core = coreNum()
 
     fun gpio_events() {
-        var events8 = peek(io_bank0.proc[core].ints[uint32(gpio) >> uint32(3)]);
-        var uint32 events = events8 >> (4 * (uint32(gpio) % uint32(8)));
-        return events;
+        var events8 = peek(io_bank0.proc[core].ints[uint32(gpio) >> uint32(3)])
+        var uint32 events = events8 >> (4 * (uint32(gpio) % uint32(8)))
+        return events
     }
 
     fun gpio_response() {
-        var events = gpio_events();
-        gpio_acknowledge_irq(gpio, events);
-        share(chan, events);
+        var events = gpio_events()
+        gpio_acknowledge_irq(gpio, events)
+        share(chan, events)
     }
 
-    return make_routine(gpio_response, true);
+    return make_routine(gpio_response)
 }
 
 // intialise a GPIO for an LED.
-gpio_init(led_io);
-gpio_set_direction(led_io, GPIO_OUT);
+gpio_init(led_io)
+gpio_set_direction(led_io, GPIO_OUT)
 
 // set up the response routine as an address we can install in the IRQ peripheral
-var button_channel = make_channel();
+var button_channel = make_channel()
 
-var button_handler_routine = button_routine(button_io, button_channel);
-var button_handler_address = pin(button_handler_routine);
+var button_handler_routine = button_routine(button_io, button_channel)
+var button_handler_address = pin(button_handler_routine)
 
-gpio_init(button_io);
-irq_add_shared_handler(io_irq_bank0, button_handler_address, 0);
+gpio_init(button_io)
+irq_add_shared_handler(io_irq_bank0, button_handler_address, 0)
 
 // enable interrupts for this gpio
-gpio_set_irq_enabled(button_io, GPIO_IRQ_EDGE_FALL | GPIO_IRQ_EDGE_RISE, true);
-irq_set_enabled(io_irq_bank0, true);
+gpio_set_irq_enabled(button_io, GPIO_IRQ_EDGE_FALL | GPIO_IRQ_EDGE_RISE, true)
+irq_set_enabled(io_irq_bank0, true)
 
 while (true) {
-    bool state;
-    var events = receive(button_channel);
+    bool state
+    var events = receive(button_channel)
     if (events == GPIO_IRQ_EDGE_FALL) {
-        state = false;
+        state = false
     } else if (events == GPIO_IRQ_EDGE_RISE) {
-        state = true;
+        state = true
     }
-    gpio_put(led_io, state);
+    gpio_put(led_io, state)
 }
 ```
 
