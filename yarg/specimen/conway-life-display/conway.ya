@@ -18,8 +18,7 @@ var dead = 0
 // https://github.com/kraj/uClibc/blob/master/libc/stdlib/rand_r.c#L25
 var uint32 maxRand = 0x7fffffff
 var uint32 seed = 4
-fun rand()
-{
+fun rand() {
     var uint32 next = seed
     var uint32 result
 

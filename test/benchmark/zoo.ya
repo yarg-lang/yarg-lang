@@ -22,11 +22,11 @@ print "zoo: iterations: " + string(iterations)
 var begin = clock()
 while (sum < iterations) {
   sum = sum + zoo.ant()
-            + zoo.banana()
-            + zoo.tuna()
-            + zoo.hay()
-            + zoo.grass()
-            + zoo.mouse()
+  sum = sum + zoo.banana()
+  sum = sum + zoo.tuna()
+  sum = sum + zoo.hay()
+  sum = sum + zoo.grass()
+  sum = sum + zoo.mouse()
 }
 var elapsed = clock() - begin
 

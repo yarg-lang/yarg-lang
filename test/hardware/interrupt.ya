@@ -4,18 +4,15 @@ import("timer")
 
 fun maths(iterations, name) {
     var a = new(int[1])
-    for (var i = 0; i < iterations; i = i + 1)
-    {
+    for (var i = 0; i < iterations; i = i + 1) {
         print name + " maths: " + string(a[0])
         a[0] = a[0] + 1
     }
     print name + " maths computed: " + string(a[0])
 }
 
-fun start_interrupt1()
-{
-    fun interrupt_maths()
-    {
+fun start_interrupt1() {
+    fun interrupt_maths() {
         maths(5, "interrupt")
     }
     repeating_alarm_ms(0, 50, interrupt_maths)
