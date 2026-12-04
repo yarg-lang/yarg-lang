@@ -34,7 +34,6 @@ include(cyarg_pico_sdk_setup.cmake)
 project(cyarg VERSION 0.1.0 LANGUAGES C CXX ASM)
 elseif (CYARG_SDK STREQUAL "GENERIC_POSIX_C")
 project(cyarg VERSION 0.1.0 LANGUAGES C CXX)
-add_executable(big-int)
 add_executable(testss)
 endif()
 
@@ -188,13 +187,6 @@ if (CYARG_SDK STREQUAL "GENERIC_POSIX_C")
 # Add the math library for the definition of pow()
 target_link_libraries(cyarg m)
 
-target_sources(big-int 
-    PRIVATE
-        big-int/big-int.h
-        big-int/big-int.c
-        )
-target_compile_definitions(big-int PRIVATE CYARG_FEATURE_TEST_INT)
-
 target_sources(testss
     PRIVATE
         testss.cpp
@@ -205,7 +197,7 @@ target_sources(testss
         )
 target_compile_definitions(testss PRIVATE CYARG_PTHREADS_SYNC)
 
-install(TARGETS cyarg big-int testss DESTINATION bin)
+install(TARGETS cyarg testss DESTINATION bin)
 elseif(CYARG_SDK STREQUAL "PICO_SDK")
 include(cyarg_pico_sdk_targets.cmake)
 endif()
