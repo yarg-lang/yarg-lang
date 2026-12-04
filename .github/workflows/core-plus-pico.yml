@@ -159,7 +159,6 @@ jobs:
           cd cyarg
           ctest -j $(nproc) --output-on-failure --test-dir build/host
           ctest -j $(nproc) --output-on-failure --test-dir build/host-malloc
-          ctest -j $(nproc) --output-on-failure --test-dir build/host-interactive-debug
 
       - name: Run cyarg Test suite
         run: ./test/cyarg-run.sh

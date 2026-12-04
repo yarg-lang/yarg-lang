@@ -200,17 +200,36 @@ target_compile_definitions(testss PRIVATE CYARG_PTHREADS_SYNC)
 install(TARGETS cyarg testss DESTINATION bin)
 
 enable_testing()
-set(TEST_CYARG_SOURCES $<TARGET_FILE_DIR:cyarg>/../../../test/cyarg/)
+set(TEST_CYARG_SOURCES ${CMAKE_SOURCE_DIR}/../test/cyarg)
+set(TEST_YARG_LIB ${CMAKE_SOURCE_DIR}/../yarg/specimen)
+set(TEST_WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/..)
 
-# these tests succeed if the test runs. Other tests in tools/ check the expected output
 add_test(NAME cyarg-help
-        COMMAND $<TARGET_FILE:cyarg> --help)
+         COMMAND ${TEST_CYARG_SOURCES}/test.sh ${TEST_CYARG_SOURCES}/help.expected 64 $<TARGET_FILE:cyarg>)
+add_test(NAME cyarg-help-requested
+         COMMAND ${TEST_CYARG_SOURCES}/test.sh ${TEST_CYARG_SOURCES}/help.expected 0 $<TARGET_FILE:cyarg> --help)
 add_test(NAME cyarg-info
-        COMMAND $<TARGET_FILE:cyarg> --info)
+         COMMAND ${TEST_CYARG_SOURCES}/test.sh ${TEST_CYARG_SOURCES}/info.expected 0 $<TARGET_FILE:cyarg> --info)
 add_test(NAME cyarg-bootstrap
-        COMMAND $<TARGET_FILE:cyarg> --bootstrap ${TEST_CYARG_SOURCES}/simple.ya)
+         COMMAND ${TEST_CYARG_SOURCES}/test.sh ${TEST_CYARG_SOURCES}/simple.expected 0 $<TARGET_FILE:cyarg> --bootstrap ${TEST_CYARG_SOURCES}/simple.ya)
 add_test(NAME cyarg-disassemble
-        COMMAND $<TARGET_FILE:cyarg> --disassemble ${TEST_CYARG_SOURCES}/simple.ya)
+         COMMAND ${TEST_CYARG_SOURCES}/test.sh ${TEST_CYARG_SOURCES}/disassemble.expected 0 $<TARGET_FILE:cyarg> --disassemble ${TEST_CYARG_SOURCES}/simple.ya)
+add_test(NAME cyarg-compile
+         COMMAND ${TEST_CYARG_SOURCES}/test.sh ${TEST_CYARG_SOURCES}/compile-error.expected 65 $<TARGET_FILE:cyarg> --compile ${TEST_CYARG_SOURCES}/compile-error.ya)
+
+add_test(NAME cyarg-lib-simple
+         WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
+         COMMAND ./test/cyarg/test.sh test/cyarg/simple.expected 0 $<TARGET_FILE:cyarg> --lib ${TEST_YARG_LIB} test/cyarg/simple.ya)
+add_test(NAME cyarg-lib-hosted
+         WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
+         COMMAND ./test/cyarg/test.sh test/cyarg/hosted.expected 0 $<TARGET_FILE:cyarg> --lib ${TEST_YARG_LIB} test/cyarg/hosted.ya)
+add_test(NAME cyarg-lib-hosted-test
+         WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
+         COMMAND ./test/cyarg/test.sh test/cyarg/hosted-test.expected 0 $<TARGET_FILE:cyarg> --lib ${TEST_YARG_LIB} test/cyarg/hosted.ya -- test)
+add_test(NAME cyarg-lib-compile-error
+         WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
+         COMMAND ./test/cyarg/test.sh test/cyarg/compile-error.expected 65 $<TARGET_FILE:cyarg> --lib ${TEST_YARG_LIB} test/cyarg/compile-error.ya)
+
 
 elseif(CYARG_SDK STREQUAL "PICO_SDK")
 include(cyarg_pico_sdk_targets.cmake)
