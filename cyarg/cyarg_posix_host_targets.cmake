@@ -43,3 +43,81 @@ add_test(NAME cyarg-lib-hosted-test
 add_test(NAME cyarg-lib-compile-error
          WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
          COMMAND ./test/cyarg/test.sh test/cyarg/compile-error.expected 65 $<TARGET_FILE:cyarg> --lib ${TEST_YARG_LIB} test/cyarg/compile-error.ya)
+
+set_tests_properties(cyarg-help PROPERTIES LABELS "cyarg")
+set_tests_properties(cyarg-help-requested PROPERTIES LABELS "cyarg")
+set_tests_properties(cyarg-info PROPERTIES LABELS "cyarg")
+set_tests_properties(cyarg-bootstrap PROPERTIES LABELS "cyarg")
+set_tests_properties(cyarg-disassemble PROPERTIES LABELS "cyarg")
+set_tests_properties(cyarg-compile PROPERTIES LABELS "cyarg")
+
+set_tests_properties(cyarg-lib-simple PROPERTIES LABELS "cyarg")
+set_tests_properties(cyarg-lib-hosted PROPERTIES LABELS "cyarg")
+set_tests_properties(cyarg-lib-hosted-test PROPERTIES LABELS "cyarg")
+set_tests_properties(cyarg-lib-compile-error PROPERTIES LABELS "cyarg")
+
+add_test(NAME benchmark-fib
+         WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
+         COMMAND ./bin/yarg run --interpreter $<TARGET_FILE:cyarg> --lib yarg/specimen test/benchmark/fib.ya)
+
+add_test(NAME benchmark-equality
+         WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
+         COMMAND ./bin/yarg run --interpreter $<TARGET_FILE:cyarg> --lib yarg/specimen test/benchmark/equality.ya)
+
+add_test(NAME benchmark-string_equality
+         WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
+         COMMAND ./bin/yarg run --interpreter $<TARGET_FILE:cyarg> --lib yarg/specimen test/benchmark/string_equality.ya)
+
+add_test(NAME benchmark-instantiation
+         WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
+         COMMAND ./bin/yarg run --interpreter $<TARGET_FILE:cyarg> --lib yarg/specimen test/benchmark/instantiation.ya)
+
+add_test(NAME benchmark-invocation
+         WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
+         COMMAND ./bin/yarg run --interpreter $<TARGET_FILE:cyarg> --lib yarg/specimen test/benchmark/invocation.ya)
+
+add_test(NAME benchmark-method_call
+         WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
+         COMMAND ./bin/yarg run --interpreter $<TARGET_FILE:cyarg> --lib yarg/specimen test/benchmark/method_call.ya)
+
+add_test(NAME benchmark-properties
+         WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
+         COMMAND ./bin/yarg run --interpreter $<TARGET_FILE:cyarg> --lib yarg/specimen test/benchmark/properties.ya)
+
+add_test(NAME benchmark-trees
+         WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
+         COMMAND ./bin/yarg run --interpreter $<TARGET_FILE:cyarg> --lib yarg/specimen test/benchmark/trees.ya)
+
+add_test(NAME benchmark-zoo
+         WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
+         COMMAND ./bin/yarg run --interpreter $<TARGET_FILE:cyarg> --lib yarg/specimen test/benchmark/zoo.ya)
+
+add_test(NAME benchmark-zoo_batch
+         WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
+         COMMAND ./bin/yarg run --interpreter $<TARGET_FILE:cyarg> --lib yarg/specimen test/benchmark/zoo_batch.ya)
+
+add_test(NAME benchmark-binary_trees
+         WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
+         COMMAND ./bin/yarg run --interpreter $<TARGET_FILE:cyarg> --lib yarg/specimen test/benchmark/binary_trees.ya)
+
+add_test(NAME benchmark-int-perform
+         WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
+         COMMAND ./bin/yarg run --interpreter $<TARGET_FILE:cyarg> --lib yarg/specimen test/benchmark/int-perform.ya)
+
+add_test(NAME benchmark-small-int-perform
+         WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
+         COMMAND ./bin/yarg run --interpreter $<TARGET_FILE:cyarg> --lib yarg/specimen test/benchmark/small-int-perform.ya)
+
+set_tests_properties(benchmark-fib PROPERTIES LABELS "benchmark")
+set_tests_properties(benchmark-equality PROPERTIES LABELS "benchmark")
+set_tests_properties(benchmark-string_equality PROPERTIES LABELS "benchmark")
+set_tests_properties(benchmark-instantiation PROPERTIES LABELS "benchmark")
+set_tests_properties(benchmark-invocation PROPERTIES LABELS "benchmark")
+set_tests_properties(benchmark-method_call PROPERTIES LABELS "benchmark")
+set_tests_properties(benchmark-properties PROPERTIES LABELS "benchmark")
+set_tests_properties(benchmark-trees PROPERTIES LABELS "benchmark")
+set_tests_properties(benchmark-zoo PROPERTIES LABELS "benchmark")
+set_tests_properties(benchmark-zoo_batch PROPERTIES LABELS "benchmark")
+set_tests_properties(benchmark-binary_trees PROPERTIES LABELS "benchmark")
+set_tests_properties(benchmark-int-perform PROPERTIES LABELS "benchmark")
+set_tests_properties(benchmark-small-int-perform PROPERTIES LABELS "benchmark")

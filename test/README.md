@@ -94,7 +94,8 @@ Results are meaningful only on target, so to gather pico results use:
 benchmarks can be tested for execution on host, (notably including our CI) with:
 
 ```
-./test/test-benchmark.sh
+cd cyarg
+ctest --output-on-failure --test-dir build/host -L benchmark
 ```
 
 The results are only meaningful if the behaviour on target is understood.
