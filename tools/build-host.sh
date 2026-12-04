@@ -14,10 +14,13 @@ popd
 pushd cyarg
 cmake --preset host || BUILD_ERROR=1
 cmake --build build/host || BUILD_ERROR=1
+cmake --install build/host --prefix .. || BUILD_ERROR=1
 
-cmake --preset host-test || BUILD_ERROR=1
-cmake --build build/host-test || BUILD_ERROR=1
-cmake --install build/host-test --prefix .. || BUILD_ERROR=1
+cmake --preset host-interactive-debug || BUILD_ERROR=1
+cmake --build build/host-interactive-debug || BUILD_ERROR=1
+
+cmake --preset host-malloc || BUILD_ERROR=1
+cmake --build build/host-malloc || BUILD_ERROR=1
 popd
 
 exit $BUILD_ERROR

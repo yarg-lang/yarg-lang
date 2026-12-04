@@ -135,18 +135,24 @@ jobs:
           sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-14 1
           gcc --version
 
+      - name: Build host-interactive-debug target
+        run: |
+          cd cyarg
+          cmake --preset host-interactive-debug
+          cmake --build build/host-interactive-debug --parallel $(nproc)
+
+      - name: Build host-malloc target
+        run: |
+          cd cyarg
+          cmake --preset host-malloc
+          cmake --build build/host-malloc --parallel $(nproc)
+
       - name: Build host target
         run: |
           cd cyarg
           cmake --preset host
           cmake --build build/host --parallel $(nproc)
-
-      - name: Build host-test target
-        run: |
-          cd cyarg
-          cmake --preset host-test
-          cmake --build build/host-test --parallel $(nproc)
-          cmake --install build/host-test --prefix ..
+          cmake --install build/host --prefix ..
       
       - name: Run cyarg Test suite
         run: ./test/cyarg-run.sh
