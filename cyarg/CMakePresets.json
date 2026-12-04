@@ -16,27 +16,27 @@
         {
             "name": "host-interactive-debug",
             "displayName": "Host Interactive Debug (for extended tracing)",
-            "description": "Using defaults for your cmake install",
-            "generator": "Ninja",
-            "binaryDir": "${sourceDir}/build/${presetName}",
+            "inherits": "host",
             "cacheVariables": {
-                "YARG_DEVICE": "GENERIC_POSIX_HOST",
-                "CMAKE_BUILD_TYPE": "Debug",
-                "CMAKE_TOOLCHAIN_FILE": "",
                 "CYARG_FEATURE_INTERACTIVE_TRACE": "TRUE",
                 "CYARG_FEATURE_HEAP": "CSTDLIB"
             }
         },
         {
+            "name": "host-malloc",
+            "displayName": "Host Malloc",
+            "description": "Using host malloc for memory allocation",
+            "inherits": "host",
+            "cacheVariables": {
+                "CYARG_FEATURE_HEAP": "CSTDLIB"
+            }
+        },
+        {
             "name": "xcode-host",
+            "inherits": "host",
             "displayName": "Xcode Host",
             "description": "Using defaults for your Xcode install",
             "generator": "Xcode",
-            "binaryDir": "${sourceDir}/build/${presetName}",
-            "cacheVariables": {
-                "YARG_DEVICE": "GENERIC_POSIX_HOST",
-                "CMAKE_TOOLCHAIN_FILE": ""
-            },
             "condition": {
                 "type": "equals",
                 "lhs": "${hostSystemName}",
@@ -55,11 +55,9 @@
         },
         {
             "name": "target-pico-debug",
+            "inherits": "target-pico",
             "displayName": "For Pico Debug (RP2040, env setup required)",
-            "description": "Using the Pico SDK ARM toolchain",
-            "binaryDir": "${sourceDir}/build/${presetName}",
             "cacheVariables": {
-                "YARG_DEVICE": "RASPBERRY_PI_PICO",
                 "CMAKE_BUILD_TYPE": "Debug"
             } 
         }
