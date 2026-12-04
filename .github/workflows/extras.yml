@@ -75,8 +75,7 @@ jobs:
       
       - name: Run BC test suite
         run: |
-          cp cyarg/build/xcode-host/Debug/cyarg bin/cyarg
-          ./test/bc-run.sh 1000
+          ./test/bc-run.sh cyarg/build/xcode-host/Debug/cyarg 1000
           echo "build/bc-seeds.txt:"
           cat build/bc-seeds.txt
 

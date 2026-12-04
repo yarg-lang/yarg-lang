@@ -121,3 +121,8 @@ set_tests_properties(benchmark-zoo_batch PROPERTIES LABELS "benchmark")
 set_tests_properties(benchmark-binary_trees PROPERTIES LABELS "benchmark")
 set_tests_properties(benchmark-int-perform PROPERTIES LABELS "benchmark")
 set_tests_properties(benchmark-small-int-perform PROPERTIES LABELS "benchmark")
+
+add_test(NAME big-int
+         WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
+         COMMAND ./test/bc-run.sh $<TARGET_FILE:cyarg>)
+set_tests_properties(big-int PROPERTIES LABELS "big-int")
