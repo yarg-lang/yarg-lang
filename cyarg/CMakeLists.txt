@@ -198,6 +198,20 @@ target_sources(testss
 target_compile_definitions(testss PRIVATE CYARG_PTHREADS_SYNC)
 
 install(TARGETS cyarg testss DESTINATION bin)
+
+enable_testing()
+set(TEST_CYARG_SOURCES $<TARGET_FILE_DIR:cyarg>/../../../test/cyarg/)
+
+# these tests succeed if the test runs. Other tests in tools/ check the expected output
+add_test(NAME cyarg-help
+        COMMAND $<TARGET_FILE:cyarg> --help)
+add_test(NAME cyarg-info
+        COMMAND $<TARGET_FILE:cyarg> --info)
+add_test(NAME cyarg-bootstrap
+        COMMAND $<TARGET_FILE:cyarg> --bootstrap ${TEST_CYARG_SOURCES}/simple.ya)
+add_test(NAME cyarg-disassemble
+        COMMAND $<TARGET_FILE:cyarg> --disassemble ${TEST_CYARG_SOURCES}/simple.ya)
+
 elseif(CYARG_SDK STREQUAL "PICO_SDK")
 include(cyarg_pico_sdk_targets.cmake)
 endif()
