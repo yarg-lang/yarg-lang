@@ -1,9 +1,7 @@
 #!/bin/bash
 BUILD_ERROR=0
 
-pushd hostyarg
-go build -o ../bin/yarg ./cmd/yarg || BUILD_ERROR=1
-popd
+./tools/build-hostyarg.sh
 
 pushd cyarg
 cmake --preset target-pico . || BUILD_ERROR=1

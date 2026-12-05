@@ -22,14 +22,12 @@ fi
 mkdir -p build/release
 mkdir -p build/release/extras
 
-pushd hostyarg
-go build -o ../bin/yarg ./cmd/yarg || BUILD_ERROR=1
-popd
+./tools/build-hostyarg.sh
 
-pushd cyarg
+pushd cyarg > /dev/null
 cmake --preset target-pico . || BUILD_ERROR=1
 cmake --build build/target-pico || BUILD_ERROR=1
-popd
+popd > /dev/null
 
 ./tools/build-vscode-yarg.sh || BUILD_ERROR=1
 ./tools/build-release-images.sh || BUILD_ERROR=1

@@ -26,6 +26,13 @@ else
 fi
 
 ./tools/test.sh || BUILD_ERROR=1
+# test the xcode build.
+if which xcodebuild > /dev/null && xcodebuild -help &> /dev/null
+then
+    echo "testing Xcode build"
+    ./bin/yarg runtests -tests "test/yarg-expect" -interpreter "cyarg/build/xcode-host/Debug/cyarg" -lib "yarg/specimen" || BUILD_ERROR=1
+fi
+
 
 ./tools/build-release-images.sh || BUILD_ERROR=1
 ./tools/build-release-tarball.sh || BUILD_ERROR=1

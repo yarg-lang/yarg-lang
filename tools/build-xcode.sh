@@ -2,15 +2,9 @@
 
 BUILD_ERROR=0
 
-pushd hostyarg
-go build -o ../bin/yarg ./cmd/yarg || BUILD_ERROR=1
-popd
-
-pushd cyarg
+pushd cyarg > /dev/null
 cmake --preset xcode-host || BUILD_ERROR=1
 cmake --build build/xcode-host || BUILD_ERROR=1
-popd
-
-./bin/yarg runtests -tests "test/yarg-expect" -interpreter "cyarg/build/xcode-host/Debug/cyarg" -lib "yarg/specimen" || BUILD_ERROR=1
+popd > /dev/null
 
 exit $BUILD_ERROR
