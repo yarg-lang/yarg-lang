@@ -7,9 +7,7 @@ then
     mkdir bin
 fi
 
-pushd hostyarg
-go build -o ../bin ./cmd/yarg || BUILD_ERROR=1
-popd
+./tools/build-hostyarg.sh
 
 pushd cyarg
 cmake --preset host || BUILD_ERROR=1
