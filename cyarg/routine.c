@@ -19,6 +19,11 @@
 #include "value_cell.h"
 #include "packed_containers.h"
 
+typedef struct ObjStackSlice{
+    Obj obj;
+    StackSlice slice;
+} ObjStackSlice;
+
 bool addSlice(ObjRoutine* routine);
 
 void initRoutine(ObjRoutine* routine) {

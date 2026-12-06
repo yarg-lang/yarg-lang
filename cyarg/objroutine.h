@@ -33,11 +33,6 @@ typedef struct StackSlice {
     ValueCell elements[SLICE_MAX];
 } StackSlice;
 
-typedef struct ObjStackSlice{
-    Obj obj;
-    StackSlice slice;
-} ObjStackSlice;
-
 typedef struct ObjRoutine {
     Obj obj;
 
