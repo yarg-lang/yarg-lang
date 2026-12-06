@@ -1206,35 +1206,35 @@ static ObjFunction* endCompiler() {
     return function;
 }
 
-Value compile(ObjRoutine* context) {
-    Value source = peek(context, 0);
+Value compile(ObjRoutine* routine) {
+    Value source = peek(routine, 0);
 
     ObjScanner* scanner = newScanner(AS_STRING(source));
-    push(context, IMPL_OBJ_VAL((Obj*)scanner));
+    push(routine, IMPL_OBJ_VAL((Obj*)scanner));
 
     ObjAst* ast = newObjAst();
-    push(context, IMPL_OBJ_VAL((Obj*)ast));
+    push(routine, IMPL_OBJ_VAL((Obj*)ast));
 
-    ObjParser* parser = newParser(context, ast, scanner);
-    push(context, IMPL_OBJ_VAL((Obj*)parser));
+    ObjParser* parser = newParser(routine, ast, scanner);
+    push(routine, IMPL_OBJ_VAL((Obj*)parser));
 
     struct Compiler compiler;
-    initCompiler(&compiler, TYPE_SCRIPT, NULL, context);
+    initCompiler(&compiler, TYPE_SCRIPT, NULL, routine);
 
-    Value parseErrors = parse(context);
-    push(context, parseErrors);
+    Value parseErrors = parse(routine);
+    push(routine, parseErrors);
     if (IS_NIL(parseErrors)) {
         generate(ast->statements);
     }
 
     Value errors = duplicateAsValueArray(&compiler.errors);
-    push(context, errors);
+    push(routine, errors);
     
     ObjFunction* function = endCompiler();
-    push(context, FUNCTION_VAL(function));
+    push(routine, FUNCTION_VAL(function));
 
     Value result = allocValueStructPair("errors", "result");
-    push(context, result);
+    push(routine, result);
 
     if (!IS_NIL(parseErrors)) {
         setStructField(result, 0, parseErrors);
@@ -1247,7 +1247,7 @@ Value compile(ObjRoutine* context) {
         setStructField(result, 1, FUNCTION_VAL(function));
     }
 
-    popN(context, 7);
+    popN(routine, 7);
     return result;
 }
 
