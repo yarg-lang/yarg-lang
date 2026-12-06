@@ -297,9 +297,6 @@ static InterpretResult callValue(ObjRoutine* routine, Value callee, int argCount
     } else if (IS_NATIVE(callee)) {
         NativeFn native = AS_NATIVE(callee);
         if (native(routine, argCount)) {
-            Value result = pop(routine);
-            pop(routine);
-            push(routine, result);
             return INTERPRET_OK;
         } else {
             popN(routine, argCount + 1);

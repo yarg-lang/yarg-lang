@@ -66,7 +66,7 @@ bool irq_add_shared_handlerNative(ObjRoutine* routine, int argCount) {
     #error "No IRQ handler implementation for this build."
 #endif
 
-    popN(routine, argCount);
+    popN(routine, argCount + 1);
     push(routine, NIL_VAL);
     return true;
 }
@@ -102,7 +102,7 @@ bool irq_remove_handlerNative(ObjRoutine* routine, int argCount) {
 #endif
 
     removePinnedRoutine(isrRoutine);
-    popN(routine, argCount);
+    popN(routine, argCount + 1);
     push(routine, NIL_VAL);
     return true;
 }
@@ -114,6 +114,7 @@ bool clockNative(ObjRoutine* routine, int argCount) {
         return false;
     }
 
+    popN(routine, argCount + 1);
     push(routine, SIZE_T_UI_VAL(clock() / CLOCKS_PER_SEC));
     return true;
 }
@@ -136,7 +137,7 @@ bool clock_get_hzNative(ObjRoutine* routine, int argCount) {
     res = clock_get_hz(as_positive_integer(numVal));
 #endif
 
-    popN(routine, argCount);
+    popN(routine, argCount + 1);
     push(routine, SIZE_T_UI_VAL(res));
     return true;
 }
@@ -162,6 +163,7 @@ bool stdin_getsNative(ObjRoutine* routine, int argCount) {
 }
 
 bool stdin_eofNative(ObjRoutine* routine, int argCount) {
+    popN(routine, argCount + 1);
     push(routine, BOOL_VAL(feof(stdin)));
     return true;
 }
@@ -185,7 +187,7 @@ bool stdout_putsNative(ObjRoutine* routine, int argCount) {
     int32_t res = fputs(AS_CSTRING(strVal), stdout);
     resVal = I32_VAL(res);
 #endif
-    popN(routine, argCount);
+    popN(routine, argCount + 1);
     push(routine, resVal);
     return true;
 }
@@ -209,7 +211,7 @@ bool stderr_putsNative(ObjRoutine* routine, int argCount) {
     int32_t res = fputs(AS_CSTRING(strVal), stderr);
     resVal = I32_VAL(res);
 #endif
-    popN(routine, argCount);
+    popN(routine, argCount + 1);
     push(routine, resVal);
     return true;
 }
@@ -220,6 +222,7 @@ bool stderr_put_newlineNative(ObjRoutine* routine, int argCount) {
         return false;
     }
 
+    popN(routine, argCount + 1);
 #ifdef CYARG_PICO_STDLIB
     printf("\n");
     push(routine, I32_VAL(0));
@@ -238,6 +241,7 @@ bool host_argcNative(ObjRoutine* routine, int argCount) {
         return false;
     }
 
+    popN(routine, argCount + 1);
     push(routine, I32_VAL(vmHost.argc));
     return true;
 }
@@ -260,7 +264,7 @@ bool host_argnNative(ObjRoutine* routine, int argCount) {
     }
 
     Value result = STRING_VAL(copyString(vmHost.argv[index], (int) strlen(vmHost.argv[index])));
-    popN(routine, argCount);
+    popN(routine, argCount + 1);
     push(routine, result);
     return true;
 }
@@ -278,7 +282,7 @@ bool host_exitCodeNative(ObjRoutine* routine, int argCount) {
     }
     size_t code = as_positive_integer(codeVal);
     vmHost.exitCode = (int) code;
-    popN(routine, argCount);
+    popN(routine, argCount + 1);
     push(routine, NIL_VAL);
     return true;
 }
@@ -314,7 +318,7 @@ bool readFileIntoBufferNative(ObjRoutine* routine, int argCount) {
 
     readFileIntoBuffer(path, buf, bufferSize);
 
-    popN(routine, argCount);
+    popN(routine, argCount + 1);
     push(routine, NIL_VAL);
     return true;
 
@@ -335,7 +339,7 @@ bool fileSizeNative(ObjRoutine* routine, int argCount) {
 
     size_t size = fileSize(path);
 
-    popN(routine, argCount);
+    popN(routine, argCount + 1);
     push(routine, SIZE_T_UI_VAL(size));
     return true;
 }
@@ -353,7 +357,7 @@ bool fileExistsNative(ObjRoutine* routine, int argCount) {
     }
     const char* path = AS_CSTRING(pathVal);
 
-    popN(routine, argCount);
+    popN(routine, argCount + 1);
     push(routine, BOOL_VAL(fileExists(path)));
     return true;
 }
@@ -384,7 +388,7 @@ bool vm_xip_string_nodeNative(ObjRoutine* routine, int argCount) {
     }
 
     Value stringVal = cstring_val(string);
-    popN(routine, argCount);
+    popN(routine, argCount + 1);
     push(routine, stringVal);
     return true;
 }
