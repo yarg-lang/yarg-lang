@@ -341,10 +341,10 @@ bool makeRoutineBuiltin(ObjRoutine* routine, int argCount, Value* result) {
     }
 
     ObjClosure* closure = AS_CLOSURE(peek(routine, 0));
-    ObjRoutine* new_routine = newRoutine();
+    ObjRoutine* newR = newRoutine();
 
-    if (bindEntryFn(new_routine, closure)) {
-        *result = ROUTINE_VAL(new_routine);
+    if (bindEntryFn(newR, closure)) {
+        *result = ROUTINE_VAL(newR);
         return true;
     }
     else {
