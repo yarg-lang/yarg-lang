@@ -296,12 +296,13 @@ static InterpretResult callValue(ObjRoutine* routine, Value callee, int argCount
         return callfn(routine, AS_CLOSURE(callee), argCount) ? INTERPRET_OK : INTERPRET_RUNTIME_ERROR;
     } else if (IS_NATIVE(callee)) {
         NativeFn native = AS_NATIVE(callee);
-        Value result = NIL_VAL;
-        if (native(routine, argCount, &result)) {
-            popN(routine, argCount + 1);
+        if (native(routine, argCount)) {
+            Value result = pop(routine);
+            pop(routine);
             push(routine, result);
             return INTERPRET_OK;
         } else {
+            popN(routine, argCount + 1);
             return INTERPRET_RUNTIME_ERROR;
         }
     } else if (IS_BUILTIN(callee)) {
