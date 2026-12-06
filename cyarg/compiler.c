@@ -17,6 +17,7 @@
 #include "routine.h"
 #include "packed_containers.h"
 #include "yargstructtype.h"
+#include "vm.h"
 
 static void generateExpr(ObjExpr* expr);
 
@@ -89,9 +90,9 @@ static void initCompiler(Compiler* compiler, FunctionType type, ObjString* name,
     local->depth = 0;
     local->isCaptured = false;
     if (type != TYPE_FUNCTION) {
-        local->name = copyString("this", 4);
+        local->name = vm.thisString;
     } else {
-        local->name = copyString("", 0);
+        local->name = vm.emptyString;
     }
 }
 
@@ -482,12 +483,10 @@ static void generateByValueExpression(ObjExpr* expr, bool byValueExpected) {
 
 static void generateExprNamedVariable(ObjExprNamedVariable* var) {
 
-    ObjString* this_ = copyString("this", 4);
-    if (identifiersEqual(this_, var->name) && currentClass == NULL) {
+    if (identifiersEqual(vm.thisString, var->name) && currentClass == NULL) {
         errorAt("this", "Can't use 'this' outside of a class.");
         return;
     }
-    this_ = NULL;
 
     uint8_t getOp, setOp;
     int arg = resolveLocal(current, var->name);
@@ -695,23 +694,16 @@ static void generateExprSuper(ObjExprSuper* super) {
     }
     uint8_t name = identifierConstant(super->name);
 
-    ObjString* this_ = copyString("this", 4);
-    push(current->context, STRING_VAL(this_));
-    ObjString* super_ = copyString("super", 5);
-    push(current->context, STRING_VAL(super_));
-
-    generateGetNamedVariable(this_);
+    generateGetNamedVariable(vm.thisString);
     if (super->call) {
         generateCallExprs(&super->call->arguments, true);
-        generateGetNamedVariable(super_);
+        generateGetNamedVariable(vm.superString);
         emitBytes(OP_SUPER_INVOKE, name);
         emitByte(super->call->arguments.objectCount);
     } else {
-        generateGetNamedVariable(super_);
+        generateGetNamedVariable(vm.superString);
         emitBytes(OP_GET_SUPER, name);
     }
-
-    popN(current->context, 2);
 }
 
 static void generateExprType(ObjExprTypeLiteral* type) {
@@ -1066,16 +1058,13 @@ static void generateStmtMethodDeclaration(ObjStmtFunDeclaration* method) {
     uint8_t constant = identifierConstant(method->name);
 
     FunctionType type = TYPE_METHOD;
-    ObjString* init = copyString("init", 4);
-    push(current->context, STRING_VAL(init));
-    if (identifiersEqual(method->name, init)) {
+    if (identifiersEqual(method->name, vm.initString)) {
         type = TYPE_INITIALIZER;
     }
     
     generateFunction(type, method);
 
     emitBytes(OP_METHOD, constant);
-    pop(current->context); // init
 }
 
 static void generateStmtClassDeclaration(ObjStmtClassDeclaration* decl) {
@@ -1094,15 +1083,12 @@ static void generateStmtClassDeclaration(ObjStmtClassDeclaration* decl) {
         generateGetNamedVariable(((ObjExprNamedVariable*)decl->superclass)->name);
 
         beginScope();
-        ObjString* super = copyString("super", 5);
-        push(current->context, STRING_VAL(super));
-        addLocal(super);
+        addLocal(vm.superString);
         defineVariable(0);
 
         generateGetNamedVariable(decl->name);
         emitByte(OP_INHERIT);
         classCompiler.hasSuperclass = true;
-        pop(current->context); // super
     }
 
     // Make the class name conveniently available on the stack for method definition.

@@ -11,7 +11,6 @@
 #include "value.h"
 #include "vm-result.h"
 #include "objroutine.h"
-
 #include "routine.h"
 #include "vm_mutex.h"
 
@@ -32,6 +31,9 @@ typedef struct {
     KeyValueStore globals;
     StringStore stringStore;
     ObjString* initString;
+    ObjString* thisString;
+    ObjString* superString;
+    ObjString* emptyString;
     ObjString* libraryPath;
 
     vm_mutex  mem;

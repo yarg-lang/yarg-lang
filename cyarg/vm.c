@@ -176,6 +176,9 @@ void initVMRuntime(void) {
     initFunction(&vm.bootFunction);
 
     vm.initString = copyString("init", 4);
+    vm.thisString = copyString("this", 4);
+    vm.superString = copyString("super", 5);
+    vm.emptyString = copyString("", 0);
 
     defineNative(&vm.core0, "clock", clockNative);
     defineNative(&vm.core0, "c_clock_get_hz", clock_get_hzNative);
