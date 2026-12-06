@@ -36,36 +36,36 @@
 //  - yarg binary files (returned as uint8[])
 //  - text files (returned as string)
 // Both are suitable input to load().
-bool readYargSourceBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
+bool readYargSourceBuiltin(ObjRoutine* routine, int argCount, Value* result) {
     if (argCount != 1) {
-        runtimeError(routineContext, "Expected 1 argument but got %d.", argCount);
+        runtimeError(routine, "Expected 1 argument but got %d.", argCount);
         return false;
     }
-    if (!IS_STRING(peek(routineContext, 0))) {
-        runtimeError(routineContext, "Argument to read_yarg_source must be string.");
+    if (!IS_STRING(peek(routine, 0))) {
+        runtimeError(routine, "Argument to read_yarg_source must be string.");
         return false;
     }
 
-    const char* filename = AS_CSTRING(peek(routineContext, 0));
+    const char* filename = AS_CSTRING(peek(routine, 0));
     char const *dotOn = strrchr(filename, '.');
     if (dotOn != 0 && strcmp(dotOn, ".yb") == 0) {
         size_t file_size = fileSize(filename);
 
         Value byteBuffer = allocByteArray(file_size);
-        push(routineContext, byteBuffer);
+        push(routine, byteBuffer);
 
         
         readFileIntoBuffer(filename, AS_PACKEDCONTAINER(byteBuffer)->loc, file_size);
 
         *result = byteBuffer;
 
-        pop(routineContext); // byteBuffer
+        pop(routine); // byteBuffer
     }
     else {
         // assume a text file
         char* source = readFile(filename);
         if (source == NULL) {
-            runtimeError(routineContext, "Could not read source file '%s'.", filename);
+            runtimeError(routine, "Could not read source file '%s'.", filename);
             return false;
         }
 
@@ -84,32 +84,32 @@ bool readYargSourceBuiltin(ObjRoutine* routineContext, int argCount, Value* resu
 //  - yarg binary files (returned as uint8[])
 //  - text files (returned as string)
 // Both are suitable input to load().
-bool readYargROMSourceBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
+bool readYargROMSourceBuiltin(ObjRoutine* routine, int argCount, Value* result) {
     if (argCount != 2) {
-        runtimeError(routineContext, "Expected 2 arguments but got %d.", argCount);
+        runtimeError(routine, "Expected 2 arguments but got %d.", argCount);
         return false;
     }
-    if (!is_positive_integer(peek(routineContext, 0))) {
-        runtimeError(routineContext, "First argument to read_yarg_source must be positive integer.");
+    if (!is_positive_integer(peek(routine, 0))) {
+        runtimeError(routine, "First argument to read_yarg_source must be positive integer.");
         return false;
     }
-    if (!is_positive_integer(peek(routineContext, 1))) {
-        runtimeError(routineContext, "Second argument to read_yarg_source must be positive integer.");
+    if (!is_positive_integer(peek(routine, 1))) {
+        runtimeError(routine, "Second argument to read_yarg_source must be positive integer.");
         return false;
     }
 
-    size_t romFileIndex = as_positive_integer(peek(routineContext, 1));
-    size_t format_requested = as_positive_integer(peek(routineContext, 0));
+    size_t romFileIndex = as_positive_integer(peek(routine, 1));
+    size_t format_requested = as_positive_integer(peek(routine, 0));
 
     if (romFileIndex > UINT16_MAX) {
-        runtimeError(routineContext, "ROM file index %zu out of range.", romFileIndex);
+        runtimeError(routine, "ROM file index %zu out of range.", romFileIndex);
         return false;
     }
 
     size_t length;
     const uint8_t* data;
     if (!xipLibraryReadNode(romFileIndex, &data, &length)) {
-        runtimeError(routineContext, "Failed to read ROM node %zu.", romFileIndex);
+        runtimeError(routine, "Failed to read ROM node %zu.", romFileIndex);
         return false;
     }
 
@@ -123,24 +123,24 @@ bool readYargROMSourceBuiltin(ObjRoutine* routineContext, int argCount, Value* r
         *result = STRING_VAL(sourceString);
     }
     else {
-        runtimeError(routineContext, "Unsupported format requested: %d.", format_requested);
+        runtimeError(routine, "Unsupported format requested: %d.", format_requested);
         return false;
     }
     return true;
 }
 
-bool compileBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
+bool compileBuiltin(ObjRoutine* routine, int argCount, Value* result) {
     if (argCount != 1) {
-        runtimeError(routineContext, "Expected 1 argument but got %d.", argCount);
+        runtimeError(routine, "Expected 1 argument but got %d.", argCount);
         return false;
     }
-    if (!IS_STRING(peek(routineContext, 0))) {
-        runtimeError(routineContext, "Argument to compile must be string.");
+    if (!IS_STRING(peek(routine, 0))) {
+        runtimeError(routine, "Argument to compile must be string.");
         return false;
     }
 
-    Value compileResult = compile(routineContext);
-    push(routineContext, compileResult);
+    Value compileResult = compile(routine);
+    push(routine, compileResult);
     Value compileError = structField(compileResult, 0);
     Value compileFunction = structField(compileResult, 1);
 
@@ -148,7 +148,7 @@ bool compileBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
         ObjClosure* closure = newClosure(AS_FUNCTION(compileFunction));
         setStructField(compileResult, 1, CLOSURE_VAL(closure));
     }
-    pop(routineContext);
+    pop(routine);
     *result = compileResult;
     return true;
 }
@@ -160,54 +160,54 @@ static Value resultPair(Value error, Value result) {
     return resultValue;
 }
 
-bool loadBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
+bool loadBuiltin(ObjRoutine* routine, int argCount, Value* result) {
     if (argCount != 1) {
-        runtimeError(routineContext, "Expected 1 arguments but got %d.", argCount);
+        runtimeError(routine, "Expected 1 arguments but got %d.", argCount);
         return false;
     }
-    Value arg = peek(routineContext, 0);
+    Value arg = peek(routine, 0);
     
     if (isByteArray(arg)) {
         ObjPackedContainer* container = AS_PACKEDCONTAINER(arg);
         const ObjConcreteYargTypeArray* arrayType = (const ObjConcreteYargTypeArray*) arg.type;
         uint8_t* buffer = (uint8_t*)container->loc;
-        ObjFunction* function = loadPackageFromBuffer(routineContext, buffer, arrayType->cardinality);
+        ObjFunction* function = loadPackageFromBuffer(routine, buffer, arrayType->cardinality);
         Value functionVal = function ? FUNCTION_VAL(function) : NIL_VAL;
-        push(routineContext, functionVal);
+        push(routine, functionVal);
         Value loadResult = resultPair(NIL_VAL, functionVal);
-        pop(routineContext);
-        push(routineContext, loadResult);
+        pop(routine);
+        push(routine, loadResult);
 
         setStructField(loadResult, 1, functionVal);
     } else if (IS_STRING(arg)) {
-        Value compileResult = compile(routineContext);
-        push(routineContext, compileResult);
+        Value compileResult = compile(routine);
+        push(routine, compileResult);
         Value compileError = structField(compileResult, 0);
         Value compileFunction = structField(compileResult, 1);
 
         Value loadResult = resultPair(compileError, NIL_VAL);
-        push(routineContext, loadResult);
+        push(routine, loadResult);
         if (IS_NIL(compileError)) {
             setStructField(loadResult, 1, compileFunction);
         }
-        popN(routineContext, 2);
-        push(routineContext, loadResult);
+        popN(routine, 2);
+        push(routine, loadResult);
     } else {
-        runtimeError(routineContext, "Argument to load must be a byte array or a string.");
+        runtimeError(routine, "Argument to load must be a byte array or a string.");
         return false;
     }
 
-    Value loadResult = peek(routineContext, 0);
+    Value loadResult = peek(routine, 0);
     Value functionVal = structField(loadResult, 1);
 
     if (!IS_NIL(functionVal)) {
-        push(routineContext, functionVal);
+        push(routine, functionVal);
         ObjClosure* closure = newClosure(AS_FUNCTION(functionVal));
         setStructField(loadResult, 1, CLOSURE_VAL(closure));
-        pop(routineContext);
+        pop(routine);
     }
 
-    pop(routineContext);
+    pop(routine);
     *result = loadResult;
     return true;
 }
@@ -300,14 +300,14 @@ bool cpeekBuiltin(ObjRoutine* routine, int argCount, Value* result) {
     return true;
 }
 
-bool makeSyncGroupBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
+bool makeSyncGroupBuiltin(ObjRoutine* routine, int argCount, Value* result) {
     if (argCount != 1) {
-        runtimeError(routineContext, "Expected 1 argument but got %d.", argCount);
+        runtimeError(routine, "Expected 1 argument but got %d.", argCount);
         return false;
     }
-    Value items = peek(routineContext, 0);
+    Value items = peek(routine, 0);
     if (!IS_UNIFORMARRAY(items)) {
-        runtimeError(routineContext, "Expected an array.");
+        runtimeError(routine, "Expected an array.");
         return false;
     }
     ObjConcreteYargTypeArray* t = (ObjConcreteYargTypeArray*)items.type;
@@ -315,97 +315,97 @@ bool makeSyncGroupBuiltin(ObjRoutine* routineContext, int argCount, Value* resul
         for (size_t i = 0; i < t->cardinality; i++) {
             Value element = arrayElement(items, i);
             if (!IS_CHANNEL(element)) {
-                runtimeError(routineContext, "Array must contain only channel items.");
+                runtimeError(routine, "Array must contain only channel items.");
                 return false;
             }
         }
     } else if (t->element_type->yt != TypeChannel) {
-        runtimeError(routineContext, "Array must contain only channel items.");
+        runtimeError(routine, "Array must contain only channel items.");
         return false;
     }
 
-    ObjSyncGroup* group = newSyncGroup(routineContext, items);
+    ObjSyncGroup* group = newSyncGroup(routine, items);
 
     *result = SYNCGROUP_VAL((Obj*)group);
     return true;
 }
 
-bool makeRoutineBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
+bool makeRoutineBuiltin(ObjRoutine* routine, int argCount, Value* result) {
     if (argCount != 1) {
-        runtimeError(routineContext, "Expected 1 argument but got %d.", argCount);
+        runtimeError(routine, "Expected 1 argument but got %d.", argCount);
         return false;
     }
-    if (!IS_CLOSURE(peek(routineContext, 0))) {
-        runtimeError(routineContext, "Argument to make_routine must be a function.");
+    if (!IS_CLOSURE(peek(routine, 0))) {
+        runtimeError(routine, "Argument to make_routine must be a function.");
         return false;
     }
 
-    ObjClosure* closure = AS_CLOSURE(peek(routineContext, 0));
-    ObjRoutine* routine = newRoutine();
+    ObjClosure* closure = AS_CLOSURE(peek(routine, 0));
+    ObjRoutine* new_routine = newRoutine();
 
-    if (bindEntryFn(routine, closure)) {
-        *result = ROUTINE_VAL(routine);
+    if (bindEntryFn(new_routine, closure)) {
+        *result = ROUTINE_VAL(new_routine);
         return true;
     }
     else {
-        runtimeError(routineContext, "Function must take 0 or 1 arguments.");
+        runtimeError(routine, "Function must take 0 or 1 arguments.");
         return false;
     }
 }
 
-bool resumeBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
+bool resumeBuiltin(ObjRoutine* routine, int argCount, Value* result) {
     if (argCount < 1 || argCount > 2) {
-        runtimeError(routineContext, "Expected one or two arguments to resume.");
+        runtimeError(routine, "Expected one or two arguments to resume.");
         return false;
     }
 
     Value argVal = NIL_VAL;
     Value routineVal = NIL_VAL;
     if (argCount == 2) {
-        argVal = peek(routineContext, 0);
-        routineVal = peek(routineContext, 1);
+        argVal = peek(routine, 0);
+        routineVal = peek(routine, 1);
     } else if (argCount == 1) {
-        routineVal = peek(routineContext, 0);
+        routineVal = peek(routine, 0);
     }
 
     if (!IS_ROUTINE(routineVal)) {
-        runtimeError(routineContext, "Argument to resume must be a routine.");
+        runtimeError(routine, "Argument to resume must be a routine.");
         return false;
     }
 
     ObjRoutine* target = AS_ROUTINE(routineVal);
 
     if (target->state != EXEC_SUSPENDED && target->state != EXEC_UNBOUND) {
-        runtimeError(routineContext, "routine must be suspended or unbound to resume.");
+        runtimeError(routine, "routine must be suspended or unbound to resume.");
         return false;
     }
 
-    return resumeRoutine(routineContext, target, argCount == 2 ? 1 : 0, argVal, result);
+    return resumeRoutine(routine, target, argCount == 2 ? 1 : 0, argVal, result);
 }
 
-bool startBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
+bool startBuiltin(ObjRoutine* routine, int argCount, Value* result) {
     if (argCount < 1 || argCount > 2) {
-        runtimeError(routineContext, "Expected one or two arguments to start.");
+        runtimeError(routine, "Expected one or two arguments to start.");
         return false;
     }
 
     Value argVal = NIL_VAL;
     Value targetRoutineVal = NIL_VAL;
     if (argCount == 2) {
-        argVal = peek(routineContext, 0);
-        targetRoutineVal = peek(routineContext, 1);
+        argVal = peek(routine, 0);
+        targetRoutineVal = peek(routine, 1);
     } else if (argCount == 1) {
-        targetRoutineVal = peek(routineContext, 0);
+        targetRoutineVal = peek(routine, 0);
     }
 
     if (!IS_ROUTINE(targetRoutineVal)) {
-        runtimeError(routineContext, "Argument to start must be a routine.");
+        runtimeError(routine, "Argument to start must be a routine.");
         return false;
     }
 
     ObjRoutine* target = AS_ROUTINE(targetRoutineVal);
 
-    return startRoutine(routineContext, target, argCount == 2 ? 1 : 0, argVal);
+    return startRoutine(routine, target, argCount == 2 ? 1 : 0, argVal);
 }
 
 bool receiveBuiltin(ObjRoutine* routine, int argCount, Value* result) {
@@ -433,12 +433,12 @@ bool receiveBuiltin(ObjRoutine* routine, int argCount, Value* result) {
     return true;
 }
 
-bool peekBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
+bool peekBuiltin(ObjRoutine* routine, int argCount, Value* result) {
 
-    Value address = peek(routineContext, 0);
+    Value address = peek(routine, 0);
 
     if (!(isAddressValue(address) || isUint32Pointer(address))) {
-        runtimeError(routineContext, "Expected an address or pointer.");
+        runtimeError(routine, "Expected an address or pointer.");
         return false;
     }
 
@@ -464,13 +464,13 @@ bool peekBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
     return true;
 }
 
-bool lenBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
+bool lenBuiltin(ObjRoutine* routine, int argCount, Value* result) {
     if (argCount != 1) {
-        runtimeError(routineContext, "Expected 1 argument, but got %d.", argCount);
+        runtimeError(routine, "Expected 1 argument, but got %d.", argCount);
         return false;
     }
 
-    Value res = op_len(routineContext);
+    Value res = op_len(routine);
     if (!IS_NIL(res)) { 
         *result = res;
         return true;
@@ -479,17 +479,17 @@ bool lenBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
     }
 }
 
-bool pinBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
+bool pinBuiltin(ObjRoutine* routine, int argCount, Value* result) {
     if (argCount != 1) {
-        runtimeError(routineContext, "Expected 1 argument, but got %d.", argCount);
+        runtimeError(routine, "Expected 1 argument, but got %d.", argCount);
         return false;
     }
 
-    Value arg = peek(routineContext, 0);
+    Value arg = peek(routine, 0);
     if (IS_ROUTINE(arg)) {
         ObjRoutine* isrRoutine = AS_ROUTINE(arg);
         if (isrRoutine->entryFunction->function->arity != 0) {
-            runtimeError(routineContext, "Can only pin routines with 0 argument entry functions.");
+            runtimeError(routine, "Can only pin routines with 0 argument entry functions.");
             return false;        
         }
 
@@ -498,7 +498,7 @@ bool pinBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
             *result = ADDRESS_VAL(addr);
             return true;
         } else {
-            runtimeError(routineContext, "No more pinned routines available.");
+            runtimeError(routine, "No more pinned routines available.");
             return false;
         }
     } else if (IS_UNIFORMARRAY(arg)) {
@@ -511,41 +511,41 @@ bool pinBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
         *result = pinPackedValueContainer(arg);
         return true;
     } else {
-        runtimeError(routineContext, "Expected a routine, uniform array, pointer or address.");
+        runtimeError(routine, "Expected a routine, uniform array, pointer or address.");
         return false;
     }
 }
 
-Value createPointerAndTarget(ObjRoutine* routineContext, const ObjConcreteYargType* targetType) {
+Value createPointerAndTarget(ObjRoutine* routine, const ObjConcreteYargType* targetType) {
 
     const ObjConcreteYargType* pointerType = newYargPointerType(targetType);
-    push(routineContext, YARGTYPE_VAL(pointerType));
+    push(routine, YARGTYPE_VAL(pointerType));
 
     Value targetVal = newPackedValueContainer(targetType);
     ObjPackedContainer* targetContainer = AS_PACKEDCONTAINER(targetVal);
 
     Value pointerVal = createPackedContainerFor(targetContainer, 0, pointerType);
-    pop(routineContext);
+    pop(routine);
     return pointerVal;
 }
 
-bool new_Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
+bool new_Builtin(ObjRoutine* routine, int argCount, Value* result) {
 
     Value typeToCreate = NIL_VAL;
     if (argCount == 0) {
         typeToCreate = NIL_VAL;
-    } else if (argCount == 1 && IS_YARGTYPE(peek(routineContext, 0))) {
-        typeToCreate = peek(routineContext, 0);
-    } else if (argCount == 1 && IS_NIL(peek(routineContext, 0))) {
+    } else if (argCount == 1 && IS_YARGTYPE(peek(routine, 0))) {
+        typeToCreate = peek(routine, 0);
+    } else if (argCount == 1 && IS_NIL(peek(routine, 0))) {
         typeToCreate = NIL_VAL;
     } else {
-        runtimeError(routineContext, "Expected a type to create.");
+        runtimeError(routine, "Expected a type to create.");
         return false;
     }
 
     if (IS_NIL(typeToCreate)) {
         // make an 'any' cell, ie a heap allocated Value.
-        *result = createPointerAndTarget(routineContext, NULL);
+        *result = createPointerAndTarget(routine, NULL);
         return true;
     }
 
@@ -562,7 +562,7 @@ bool new_Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
         case TypeInt64:
         case TypeUint64:
         case TypeStruct: {
-            *result = createPointerAndTarget(routineContext, AS_YARGTYPE(typeToCreate));
+            *result = createPointerAndTarget(routine, AS_YARGTYPE(typeToCreate));
             return true;
         }
         case TypeArray:
@@ -577,7 +577,7 @@ bool new_Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
                 *result = MAP_VAL(map);
                 return true;
             } else {
-                runtimeError(routineContext, "Unsupported map key type.");
+                runtimeError(routine, "Unsupported map key type.");
                 return false;
             }
         }
@@ -599,8 +599,8 @@ bool new_Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
     return false;
 }
 
-bool uint64Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
-    Value arg = peek(routineContext, 0);
+bool uint64Builtin(ObjRoutine* routine, int argCount, Value* result) {
+    Value arg = peek(routine, 0);
     if (IS_I8(arg)) {
         *result = UI64_VAL(AS_I8(arg));
         return true;
@@ -644,8 +644,8 @@ bool uint64Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
     return false;
 }
 
-bool int64Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
-    Value arg = peek(routineContext, 0);
+bool int64Builtin(ObjRoutine* routine, int argCount, Value* result) {
+    Value arg = peek(routine, 0);
     if (IS_I8(arg)) {
         *result = I64_VAL(AS_I8(arg));
         return true;
@@ -689,8 +689,8 @@ bool int64Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
     return false;
 }
 
-bool uint32Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
-    Value arg = peek(routineContext, 0);
+bool uint32Builtin(ObjRoutine* routine, int argCount, Value* result) {
+    Value arg = peek(routine, 0);
     if (IS_I8(arg) && AS_I8(arg) >= 0) {
         *result = UI32_VAL(AS_I8(arg));
         return true;
@@ -734,8 +734,8 @@ bool uint32Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
     return false;
 }
 
-bool int32Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
-    Value arg = peek(routineContext, 0);
+bool int32Builtin(ObjRoutine* routine, int argCount, Value* result) {
+    Value arg = peek(routine, 0);
     if (IS_I8(arg)) {
         *result = I32_VAL(AS_I8(arg));
         return true;
@@ -779,8 +779,8 @@ bool int32Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
     return false;
 }
 
-bool uint16Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
-    Value arg = peek(routineContext, 0);
+bool uint16Builtin(ObjRoutine* routine, int argCount, Value* result) {
+    Value arg = peek(routine, 0);
     if (IS_I8(arg) && AS_I8(arg) >= 0) {
         *result = UI16_VAL(AS_I8(arg));
         return true;
@@ -824,8 +824,8 @@ bool uint16Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
     return false;
 }
 
-bool int16Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
-    Value arg = peek(routineContext, 0);
+bool int16Builtin(ObjRoutine* routine, int argCount, Value* result) {
+    Value arg = peek(routine, 0);
     if (IS_I8(arg)) {
         *result = I16_VAL(AS_I8(arg));
         return true;
@@ -869,8 +869,8 @@ bool int16Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
     return false;
 }
 
-bool uint8Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
-    Value arg = peek(routineContext, 0);
+bool uint8Builtin(ObjRoutine* routine, int argCount, Value* result) {
+    Value arg = peek(routine, 0);
     if (IS_I8(arg) && AS_I8(arg) >= 0) {
         *result = UI8_VAL(AS_I8(arg));
         return true;
@@ -914,8 +914,8 @@ bool uint8Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
     return false;
 }
 
-bool int8Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
-    Value arg = peek(routineContext, 0);
+bool int8Builtin(ObjRoutine* routine, int argCount, Value* result) {
+    Value arg = peek(routine, 0);
     if (IS_I8(arg)) {
         *result = arg;
         return true;
@@ -959,8 +959,8 @@ bool int8Builtin(ObjRoutine* routineContext, int argCount, Value* result) {
     return false;
 }
 
-bool intBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
-    Value arg = peek(routineContext, 0);
+bool intBuiltin(ObjRoutine* routine, int argCount, Value* result) {
+    Value arg = peek(routine, 0);
     int64_t i;
     size_t s;
     if (IS_I8(arg)) { // todo: optimise with switch
@@ -1009,8 +1009,8 @@ bool intBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
     return true;
 }
 
-bool floatBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
-    Value arg = peek(routineContext, 0);
+bool floatBuiltin(ObjRoutine* routine, int argCount, Value* result) {
+    Value arg = peek(routine, 0);
     double f;
     if (IS_I8(arg)) {
         f = AS_I8(arg);
@@ -1054,8 +1054,8 @@ bool floatBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
     return true;
 }
 
-bool stringBuiltin(ObjRoutine* routineContext, int argCount, Value* result) {
-    Value arg = peek(routineContext, 0);
+bool stringBuiltin(ObjRoutine* routine, int argCount, Value* result) {
+    Value arg = peek(routine, 0);
     ObjString* representation = valueToString(arg);
     *result = STRING_VAL(representation);
     return true;
