@@ -114,7 +114,7 @@ bool clockNative(ObjRoutine* routine, int argCount) {
         return false;
     }
 
-    popN(routine, argCount + 1);
+    pop(routine);
     push(routine, SIZE_T_UI_VAL(clock() / CLOCKS_PER_SEC));
     return true;
 }
@@ -150,6 +150,7 @@ bool stdin_getsNative(ObjRoutine* routine, int argCount) {
 
     char buffer[4096];
     while (fgets(buffer, sizeof(buffer), stdin) == NULL) {
+        pop(routine);
         push(routine, NIL_VAL);
         return true;
     }
@@ -158,12 +159,13 @@ bool stdin_getsNative(ObjRoutine* routine, int argCount) {
         buffer[length - 1] = '\0';
         length--;
     }
+    pop(routine);
     push(routine, STRING_VAL(copyString(buffer, (int) length)));
     return true;
 }
 
 bool stdin_eofNative(ObjRoutine* routine, int argCount) {
-    popN(routine, argCount + 1);
+    pop(routine);
     push(routine, BOOL_VAL(feof(stdin)));
     return true;
 }
@@ -222,7 +224,7 @@ bool stderr_put_newlineNative(ObjRoutine* routine, int argCount) {
         return false;
     }
 
-    popN(routine, argCount + 1);
+    pop(routine);
 #ifdef CYARG_PICO_STDLIB
     printf("\n");
     push(routine, I32_VAL(0));
@@ -241,7 +243,7 @@ bool host_argcNative(ObjRoutine* routine, int argCount) {
         return false;
     }
 
-    popN(routine, argCount + 1);
+    pop(routine);
     push(routine, I32_VAL(vmHost.argc));
     return true;
 }
