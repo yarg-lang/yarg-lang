@@ -1595,8 +1595,7 @@ InterpretResult run(ObjRoutine* routine) {
 
 typedef void (*bindBootstrapFunction)(ObjString* script);
 
-static void bindBootstrapCode(const char* name, size_t nameLength, 
-                              const uint8_t code[], size_t codeLength) {
+static void bindBootstrapCode(const char* name, size_t nameLength, const uint8_t code[], size_t codeLength) {
     vm.bootFunction.fName = copyString(name, (int)nameLength);
 
     for (size_t i = 0; i < codeLength; i++) {
@@ -1604,9 +1603,7 @@ static void bindBootstrapCode(const char* name, size_t nameLength,
     }
 }
 
-static void bindBootstrapScript(const char* name, size_t nameLength, 
-                                const uint8_t code[], size_t codeLength, 
-                                ObjString* script, size_t constantIndex) {
+static void bindBootstrapScript(const char* name, size_t nameLength, const uint8_t code[], size_t codeLength, ObjString* script, size_t constantIndex) {
     bindBootstrapCode(name, nameLength, code, codeLength);
     uint8_t constant = addConstant(&vm.bootFunction.chunk, STRING_VAL(script));
     assert(constant == vm.bootFunction.chunk.code[constantIndex]);
