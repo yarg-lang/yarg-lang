@@ -297,6 +297,14 @@ void markRoutine(ObjRoutine* routine) {
     markValue(routine->error);
 }
 
+void routineNewFrame(ObjRoutine* routine, ObjClosure* closure, int argCount) {
+
+    CallFrame* frame = &routine->frames[routine->frameCount++];
+    frame->closure = closure;
+    frame->ip = closure->function->chunk.code;
+    frame->stackEntryIndex = routineStackSize(routine) - (argCount + 1);
+}
+
 CallFrame* routineCurrentFrame(ObjRoutine* routine) {
     return &routine->frames[routine->frameCount - 1];
 }
