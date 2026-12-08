@@ -297,6 +297,10 @@ void markRoutine(ObjRoutine* routine) {
     markValue(routine->error);
 }
 
+CallFrame* routineCurrentFrame(ObjRoutine* routine) {
+    return &routine->frames[routine->frameCount - 1];
+}
+
 void routineSetStateRunning(ObjRoutine* routine) {
     routine->state = EXEC_RUNNING;
 }
@@ -573,7 +577,7 @@ static void traceValueStack(ObjRoutine* routine) {
 
 void traceExecutionIfEnabled(ObjRoutine* routine) {
     if (routine->traceExecution) {
-        CallFrame* frame = &routine->frames[routine->frameCount - 1];
+        CallFrame* frame = routineCurrentFrame(routine);
 
         traceValueStack(routine);
         char functionName[17];
