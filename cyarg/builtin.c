@@ -366,7 +366,7 @@ bool resumeBuiltin(ObjRoutine* routine, int argCount) {
 
     ObjRoutine* target = AS_ROUTINE(routineVal);
 
-    if (target->state != EXEC_SUSPENDED && target->state != EXEC_UNBOUND) {
+    if (!routineSuspendedOrUnbound(target)) {
         runtimeError(routine, "routine must be suspended or unbound to resume.");
         return false;
     }

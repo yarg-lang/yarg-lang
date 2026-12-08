@@ -40,7 +40,7 @@ void routineCaptureUpvalue(ObjRoutine* routine, ObjClosure* closure, int upValue
 CallFrame* routineCurrentFrame(ObjRoutine* routine);
 
 void routineSetStateRunning(ObjRoutine* routine);
-bool routineSuspendedOrUnbound(ObjRoutine* routine);
+bool routineSuspendedOrUnbound(const ObjRoutine* routine);
 bool routineErrorState(ObjRoutine* routine);
 int routineArity(const ObjRoutine* routine);
 
