@@ -306,8 +306,8 @@ static InterpretResult callValue(ObjRoutine* routine, Value callee, int argCount
         }
     } else if (IS_BUILTIN(callee)) {
         BuiltinFun builtin = AS_BUILTIN(callee);
-        Value result = NIL_VAL;
-        if (builtin(routine, argCount, &result)) {
+        if (builtin(routine, argCount)) {
+            Value result = pop(routine);
             popN(routine, argCount + 1);
             push(routine, result);
             return INTERPRET_OK;
@@ -1372,8 +1372,8 @@ InterpretResult run(ObjRoutine* routine) {
                     runtimeError(routine, "Undefined builtin function (OP_CALL_BUILTIN) '%d'.", builtin);
                     return INTERPRET_RUNTIME_ERROR;
                 }
-                Value result = NIL_VAL;
-                if (builtinFn(routine, argCount, &result)) {
+                if (builtinFn(routine, argCount)) {
+                    Value result = pop(routine);
                     popN(routine, argCount);
                     push(routine, result);
                 } else {
