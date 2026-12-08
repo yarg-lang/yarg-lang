@@ -36,7 +36,7 @@ bool startRoutine(ObjRoutine* context, ObjRoutine* target, size_t argCount);
 bool receiveFromRoutine(ObjRoutine* context, ObjRoutine* target);
 
 void routineNewFrame(ObjRoutine* routine, ObjClosure* closure, int argCount);
-void routineCaptureUpvalue(ObjRoutine* routine, ObjClosure* closure, int upValueIndex, bool isLocal, CallFrame* frame, uint8_t frameIndex);
+ObjUpvalue* routineCaptureUpvalue(ObjRoutine* routine, ValueCell* local, size_t stackOffset);
 CallFrame* routineCurrentFrame(ObjRoutine* routine);
 
 void routineSetStateRunning(ObjRoutine* routine);

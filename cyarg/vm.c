@@ -377,30 +377,6 @@ static void bindMethod(ObjRoutine* routine, ObjClass* klass, ObjString* name) {
     push(routine, BOUNDMETHOD_VAL(bound));
 }
 
-static ObjUpvalue* captureUpvalue(ObjRoutine* routine, ValueCell* local, size_t stackOffset) {
-    ObjUpvalue* prevUpvalue = NULL;
-    ObjUpvalue* upvalue = routine->openUpvalues;
-    while (upvalue != NULL && upvalue->stackOffset > stackOffset) {
-        prevUpvalue = upvalue;
-        upvalue = upvalue->next;
-    }
-
-    if (upvalue != NULL && upvalue->stackOffset == stackOffset) {
-        return upvalue;
-    }
-
-    ObjUpvalue* createdUpvalue = newUpvalue(local, stackOffset);
-    createdUpvalue->next = upvalue;
-
-    if (prevUpvalue == NULL) {
-        routine->openUpvalues = createdUpvalue;
-    } else {
-        prevUpvalue->next = createdUpvalue;
-    }
-
-    return createdUpvalue;
-}
-
 static void defineMethod(ObjRoutine* routine, ObjString* name) {
     Value method = peek(routine, 0);
     ObjClass* klass = AS_CLASS(peek(routine, 1));
@@ -1413,7 +1389,7 @@ InterpretResult run(ObjRoutine* routine) {
                     uint8_t isLocal = READ_BYTE();
                     uint8_t index = READ_BYTE();
                     if (isLocal) {
-                        closure->upvalues[i] = captureUpvalue(routine, frameSlot(routine, frame, index), stackOffsetOf(frame, index));
+                        closure->upvalues[i] = routineCaptureUpvalue(routine, frameSlot(routine, frame, index), stackOffsetOf(frame, index));
                     } else {
                         closure->upvalues[i] = frame->closure->upvalues[index];
                     }

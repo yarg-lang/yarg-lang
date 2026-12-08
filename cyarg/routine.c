@@ -305,6 +305,30 @@ void routineNewFrame(ObjRoutine* routine, ObjClosure* closure, int argCount) {
     frame->stackEntryIndex = routineStackSize(routine) - (argCount + 1);
 }
 
+ObjUpvalue* routineCaptureUpvalue(ObjRoutine* routine, ValueCell* local, size_t stackOffset) {
+    ObjUpvalue* prevUpvalue = NULL;
+    ObjUpvalue* upvalue = routine->openUpvalues;
+    while (upvalue != NULL && upvalue->stackOffset > stackOffset) {
+        prevUpvalue = upvalue;
+        upvalue = upvalue->next;
+    }
+
+    if (upvalue != NULL && upvalue->stackOffset == stackOffset) {
+        return upvalue;
+    }
+
+    ObjUpvalue* createdUpvalue = newUpvalue(local, stackOffset);
+    createdUpvalue->next = upvalue;
+
+    if (prevUpvalue == NULL) {
+        routine->openUpvalues = createdUpvalue;
+    } else {
+        prevUpvalue->next = createdUpvalue;
+    }
+
+    return createdUpvalue;
+}
+
 CallFrame* routineCurrentFrame(ObjRoutine* routine) {
     return &routine->frames[routine->frameCount - 1];
 }
