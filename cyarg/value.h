@@ -92,10 +92,10 @@ typedef struct {
 
 
 #if IS_64BIT
-#define AS_SIZE_T(value)       ((value).as.ui64)
+#define AS_SIZE_T(value)       ((size_t)(value).as.ui64)
 #define SIZE_T_UI_VAL(value)   UI64_VAL(value)
 #elif IS_32BIT
-#define AS_SIZE_T(value)       ((value).as.ui32)
+#define AS_SIZE_T(value)       ((size_t)(value).as.ui32)
 #define SIZE_T_UI_VAL(value)   UI32_VAL(value)
 #endif
 

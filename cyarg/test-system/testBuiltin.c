@@ -22,11 +22,11 @@
 #include "../yargobject.h"
 #include "../packed_containers.h"
 
-static bool setBuiltin(ObjRoutine *, int, Value *);
-static bool readBuiltin(ObjRoutine *, int, Value *);
-static bool writeBuiltin(ObjRoutine *, int, Value *);
-static bool interruptBuiltin(ObjRoutine *, int, Value *);
-static bool syncBuiltin(ObjRoutine *, int, Value *);
+static bool setBuiltin(ObjRoutine *, int);
+static bool readBuiltin(ObjRoutine *, int);
+static bool writeBuiltin(ObjRoutine *, int);
+static bool interruptBuiltin(ObjRoutine *, int);
+static bool syncBuiltin(ObjRoutine *, int);
 
 BuiltinFun getTestSystemBuiltin(uint8_t builtin)
 {
@@ -40,7 +40,7 @@ BuiltinFun getTestSystemBuiltin(uint8_t builtin)
     }
 }
 
-bool setBuiltin(ObjRoutine *routine, int argCount, Value* result)
+bool setBuiltin(ObjRoutine *routine, int argCount)
 {
     bool ok = false;
     if (argCount == 2)
@@ -60,10 +60,14 @@ bool setBuiltin(ObjRoutine *routine, int argCount, Value* result)
     {
         runtimeError(routine, "Expected an address and a value.");
     }
+    else
+    {
+        push(routine, NIL_VAL);
+    }
     return ok;
 }
 
-bool readBuiltin(ObjRoutine *routine, int argCount, Value *result) {
+bool readBuiltin(ObjRoutine *routine, int argCount) {
     bool ok = false;
     if (argCount == 1 && IS_ADDRESS(peek(routine, 0)))
     {
@@ -86,10 +90,14 @@ bool readBuiltin(ObjRoutine *routine, int argCount, Value *result) {
     {
         runtimeError(routine, "Expected an address to peek or and address and a value.");
     }
+    else
+    {
+        push(routine, NIL_VAL);
+    }
     return ok;
 }
 
-bool writeBuiltin(ObjRoutine *routine, int argCount, Value *result) {
+bool writeBuiltin(ObjRoutine *routine, int argCount) {
     bool ok = false;
     if (argCount == 1 && IS_ADDRESS(peek(routine, 0)))
     {
@@ -112,10 +120,14 @@ bool writeBuiltin(ObjRoutine *routine, int argCount, Value *result) {
     {
         runtimeError(routine, "Expected an address to poke or and address and a value.");
     }
+    else
+    {
+        push(routine, NIL_VAL);
+    }
     return ok;
 }
 
-bool interruptBuiltin(ObjRoutine *routine, int argCount, Value *result) {
+bool interruptBuiltin(ObjRoutine *routine, int argCount) {
     bool ok = false;
     if (argCount == 1)
     {
@@ -135,15 +147,19 @@ bool interruptBuiltin(ObjRoutine *routine, int argCount, Value *result) {
     {
         runtimeError(routine, "Expected an interrupt name or number.");
     }
+    else
+    {
+        push(routine, NIL_VAL);
+    }
     return ok;
 }
 
-bool syncBuiltin(ObjRoutine *routine, int argCount, Value *result)
+bool syncBuiltin(ObjRoutine *routine, int argCount)
 {
     TsLog *log = testIntrinsicsSync();
 
     Value resultArrayVal = allocValueArray(log->n_);
-    tempRootPush(resultArrayVal);
+    push(routine, resultArrayVal);
 
     for (size_t i = 0; i < log->n_; i++)
     {
@@ -152,12 +168,11 @@ bool syncBuiltin(ObjRoutine *routine, int argCount, Value *result)
         ObjString *s = takeString(log->i_[i], (int)strlen(log->i_[i]));
         setArrayElement(resultArrayVal, i, STRING_VAL(s));
     }
+
     vm_free(log->i_);
     log->i_ = NULL;
     log->n_ = 0;
     log->e_ = 0;
-    tempRootPop(); // array
-    *result = resultArrayVal;
     log->n_ = 0;
 
     return true;

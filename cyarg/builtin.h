@@ -4,7 +4,7 @@
 #include "value.h"
 #include "object.h"
 
-typedef bool (*BuiltinFun)(ObjRoutine* routine, int argCount, Value* result);
+typedef bool (*BuiltinFun)(ObjRoutine* routine, int argCount);
 
 typedef struct {
     Obj obj;

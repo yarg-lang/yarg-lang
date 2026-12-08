@@ -28,12 +28,12 @@ size_t stackOffsetOf(CallFrame* frame, size_t frameIndex);
 bool pinRoutine(ObjRoutine* routine, uintptr_t* address);
 void runAndRenter(ObjRoutine* routine);
 
-bool resumeRoutine(ObjRoutine* context, ObjRoutine* target, size_t argCount, Value argument, Value* result);
+bool resumeRoutine(ObjRoutine* context, ObjRoutine* target, size_t argCount);
 void yieldFromRoutine(ObjRoutine* routine);
 int op_return(ObjRoutine* routine, CallFrame* frame);
 void op_close_upvalues(ObjRoutine* routine);
-bool startRoutine(ObjRoutine* context, ObjRoutine* target, size_t argCount, Value argument);
-bool receiveFromRoutine(ObjRoutine* routine, Value* result);
+bool startRoutine(ObjRoutine* context, ObjRoutine* target, size_t argCount);
+bool receiveFromRoutine(ObjRoutine* context, ObjRoutine* target);
 
 void push(ObjRoutine* routine, Value value);
 void pushTyped(ObjRoutine* routine, Value value, Value type);
