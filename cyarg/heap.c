@@ -51,7 +51,6 @@ void* heap_allocate(size_t size) {
         return NULL;
     }
     item->size = size;
-//    printf("%p alloc: %zu\n", item, item->size);
     return &item->data[0];
 #else
     return o1heapAllocate(cyarg_heap.instance, size);
@@ -65,7 +64,7 @@ void* heap_reallocate(void* old_pointer, size_t new_size) {
         old_item = (heap_item*)((uint8_t*)old_pointer - offsetof(heap_item, data));;
         cyarg_heap.bytes_allocated -= old_item->size;
     } else {
-        old_item = 0;
+        old_item = NULL;
     }
 
     if (new_size == 0) {
@@ -98,7 +97,6 @@ void heap_free(void* pointer) {
     }
     heap_item* item = (heap_item*)((uint8_t*)pointer - offsetof(heap_item, data));
     cyarg_heap.bytes_allocated -= item->size;
-//    printf("%p free: %zu\n", item, item->size);
     free(item);
 #else
     o1heapFree(cyarg_heap.instance, pointer);
