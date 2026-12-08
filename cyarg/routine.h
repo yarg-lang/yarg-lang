@@ -42,7 +42,7 @@ CallFrame* routineCurrentFrame(ObjRoutine* routine);
 void routineSetStateRunning(ObjRoutine* routine);
 bool routineSuspendedOrUnbound(ObjRoutine* routine);
 bool routineErrorState(ObjRoutine* routine);
-int routineArity(ObjRoutine* routine);
+int routineArity(const ObjRoutine* routine);
 
 size_t routineStackSize(ObjRoutine* routine);
 bool routineStackOverflow(ObjRoutine* routine);

@@ -483,7 +483,7 @@ bool pinBuiltin(ObjRoutine* routine, int argCount) {
     Value arg = peek(routine, 0);
     if (IS_ROUTINE(arg)) {
         ObjRoutine* isrRoutine = AS_ROUTINE(arg);
-        if (isrRoutine->entryFunction->function->arity != 0) {
+        if (routineArity(isrRoutine) != 0) {
             runtimeError(routine, "Can only pin routines with 0 argument entry functions.");
             return false;        
         }

@@ -111,7 +111,7 @@ bool pinRoutine(ObjRoutine* routine, uintptr_t* address) {
 
     assert(routine->entryFunction);
     assert(IS_NIL(routine->entryArg));
-    assert(routine->entryFunction->function->arity == 0);
+    assert(routineArity(routine) == 0);
 
     if (installPinnedRoutine(routine, address)) {
         pushEntryElements(routine);
@@ -142,13 +142,13 @@ void bindEntryArgs(ObjRoutine* routine, Value entryArg) {
 void pushEntryElements(ObjRoutine* routine) {
     push(routine, FUNCTION_VAL(routine->entryFunction));
 
-    if (routine->entryFunction->function->arity == 1) {
+    if (routineArity(routine) == 1) {
         push(routine, routine->entryArg);
     }
 }
 
 void enterEntryFunction(ObjRoutine* routine) {
-    callfn(routine, routine->entryFunction, routine->entryFunction->function->arity);
+    callfn(routine, routine->entryFunction, routineArity(routine));
 }
 
 static Value resultPair(Value error, Value result) {
@@ -170,7 +170,7 @@ bool resumeRoutine(ObjRoutine* routine, ObjRoutine* target, size_t argCount) {
         assert(argCount == 0);
     }
 
-    callfn(target, target->entryFunction, target->entryFunction->function->arity);
+    callfn(target, target->entryFunction, routineArity(target));
 
     InterpretResult execResult = run(target);
     if (execResult == INTERPRET_OK) {
@@ -296,6 +296,22 @@ void markRoutine(ObjRoutine* routine) {
     markValue(routine->entryArg);
     markValue(routine->result);
     markValue(routine->error);
+}
+
+int routineArity(const ObjRoutine* routine) {
+    return routine->entryFunction->function->arity;
+}
+
+size_t routineStackSize(ObjRoutine* routine) {
+    return routine->stackTopIndex;
+}
+
+bool routineStackOverflow(ObjRoutine* routine) {
+    bool overflowing = routine->frameCount == FRAMES_MAX;
+    if (overflowing) {
+        runtimeError(routine, "Stack overflow.");
+    }
+    return overflowing;
 }
 
 void runtimeError(ObjRoutine* routine, const char* format, ...) {
