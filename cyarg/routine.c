@@ -35,7 +35,7 @@ void initRoutine(ObjRoutine* routine) {
     initDynamicObjArray(&routine->additionalSlicesArray);
 
     routine->stackSliceCapacity = GROW_CAPACITY(0);
-    routine->stackSlices = GROW_ARRAY(StackSlice*, routine->stackSlices, 0, routine->stackSliceCapacity);
+    routine->stackSlices = GROW_ARRAY(StackSlice*, routine->stackSlices, routine->stackSliceCapacity);
 
     routine->stackSlices[0] = &routine->stk;
     routine->sliceCount = 1;
@@ -75,9 +75,8 @@ bool addSlice(ObjRoutine* routine) {
     tempObjRootPush((Obj*)sliceObj);
 
     if (routine->stackSliceCapacity < routine->sliceCount + 1) {
-        size_t oldCapacity = routine->stackSliceCapacity;
         routine->stackSliceCapacity = GROW_CAPACITY(routine->stackSliceCapacity);
-        routine->stackSlices = GROW_ARRAY(StackSlice*, routine->stackSlices, oldCapacity, routine->stackSliceCapacity);
+        routine->stackSlices = GROW_ARRAY(StackSlice*, routine->stackSlices, routine->stackSliceCapacity);
     }
 
     if (routine->stackSlices) {

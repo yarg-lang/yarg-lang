@@ -217,9 +217,8 @@ void appendToDynamicValueArray(DynamicValueArray* array, Value value) {
     array->stash = value;
 
     if (array->capacity < array->count + 1) {
-        int oldCapacity = array->capacity;
-        array->capacity = GROW_CAPACITY(oldCapacity);
-        array->values = GROW_ARRAY(Value, array->values, oldCapacity, array->capacity);
+        array->capacity = GROW_CAPACITY(array->capacity);
+        array->values = GROW_ARRAY(Value, array->values, array->capacity);
     }
 
     array->values[array->count] = value;

@@ -1116,10 +1116,9 @@ static void generateStmt(ObjStmt* stmt) {
     if (current->function->chunk.numLines == 0 ||
         current->function->chunk.lines[current->function->chunk.numLines - 1].line != stmt->line) {
         if (current->function->chunk.numLines == current->function->chunk.lineCapacity) {
-            int capacity = current->function->chunk.lineCapacity;
-            int newCapacity = capacity + 16;
+            int newCapacity = current->function->chunk.lineCapacity + 16;
             current->function->chunk.lineCapacity = newCapacity;
-            current->function->chunk.lines = GROW_ARRAY(ChunkSource, current->function->chunk.lines, capacity, newCapacity);
+            current->function->chunk.lines = GROW_ARRAY(ChunkSource, current->function->chunk.lines, newCapacity);
         }
         current->function->chunk.lines[current->function->chunk.numLines++] = (ChunkSource){current->function->chunk.count, stmt->line};
     }

@@ -23,9 +23,8 @@ void freeDynamicObjArray(DynamicObjArray* array) {
 void appendToDynamicObjArray(DynamicObjArray* array, Obj* obj) {
     array->stash = obj;
     if (array->objectCapacity < array->objectCount + 1) {
-        int oldCapacity = array->objectCapacity;
-        array->objectCapacity = GROW_CAPACITY(oldCapacity);
-        array->objects = GROW_ARRAY(Obj*, array->objects, oldCapacity, array->objectCapacity);
+        array->objectCapacity = GROW_CAPACITY(array->objectCapacity);
+        array->objects = GROW_ARRAY(Obj*, array->objects, array->objectCapacity);
     }
     array->objects[array->objectCount] = obj;
     array->objectCount++;
