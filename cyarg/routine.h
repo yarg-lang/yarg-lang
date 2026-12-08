@@ -7,11 +7,11 @@
 
 #include "value.h"
 
+typedef struct ObjRoutine ObjRoutine;
 typedef struct ObjClosure ObjClosure;
 typedef struct ObjUpvalue ObjUpvalue;
-typedef struct ObjRoutine ObjRoutine;
-typedef struct CallFrame CallFrame;
 typedef struct ValueCell ValueCell;
+typedef struct CallFrame CallFrame;
 
 void initRoutine(ObjRoutine* routine);
 ObjRoutine* newRoutine();
@@ -50,7 +50,9 @@ bool routineStackOverflow(ObjRoutine* routine);
 void push(ObjRoutine* routine, Value value);
 void pushTyped(ObjRoutine* routine, Value value, Value type);
 Value pop(ObjRoutine* routine);
+void pop1(ObjRoutine* routine);
 void popN(ObjRoutine* routine, size_t count);
+void popNBehindTop(ObjRoutine* routine, size_t count);
 void popFrame(ObjRoutine* routine, CallFrame* frame);
 Value peek(ObjRoutine* routine, int distance);
 ValueCell* peekCell(ObjRoutine* routine, int distance);
