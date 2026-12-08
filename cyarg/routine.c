@@ -305,7 +305,7 @@ bool routineSuspendedOrUnbound(const ObjRoutine* routine) {
     return routine->state == EXEC_SUSPENDED || routine->state == EXEC_UNBOUND;
 }
 
-bool routineErrorState(ObjRoutine* routine) {
+bool routineErrorState(const ObjRoutine* routine) {
     bool isErrorState = routine->state == EXEC_ERROR;
     if (isErrorState) {
         assert(!IS_NIL(routine->error));

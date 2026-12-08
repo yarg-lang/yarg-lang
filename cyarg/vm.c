@@ -828,8 +828,7 @@ InterpretResult run(ObjRoutine* routine) {
     } while (false)
 
     for (;;) {
-        if (routine->state == EXEC_ERROR) {
-            assert(!IS_NIL(routine->error));
+        if (routineErrorState(routine)) {
             return INTERPRET_RUNTIME_ERROR;
         }
         traceExecutionIfEnabled(routine);
