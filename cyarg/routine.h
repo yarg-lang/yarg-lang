@@ -35,6 +35,19 @@ void op_close_upvalues(ObjRoutine* routine);
 bool startRoutine(ObjRoutine* context, ObjRoutine* target, size_t argCount);
 bool receiveFromRoutine(ObjRoutine* context, ObjRoutine* target);
 
+void routineNewFrame(ObjRoutine* routine, ObjClosure* closure, int argCount);
+void routineCaptureUpvalue(ObjRoutine* routine, ObjClosure* closure, int upValueIndex, bool isLocal, CallFrame* frame, uint8_t frameIndex);
+CallFrame* routineCurrentFrame(ObjRoutine* routine);
+
+void routineSetStateRunning(ObjRoutine* routine);
+bool routineSuspendedOrUnbound(ObjRoutine* routine);
+bool routineErrorState(ObjRoutine* routine);
+int routineArity(ObjRoutine* routine);
+
+size_t routineStackSize(ObjRoutine* routine);
+bool routineStackOverflow(ObjRoutine* routine);
+
+
 void push(ObjRoutine* routine, Value value);
 void pushTyped(ObjRoutine* routine, Value value, Value type);
 Value pop(ObjRoutine* routine);
