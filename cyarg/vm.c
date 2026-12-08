@@ -293,9 +293,7 @@ static InterpretResult callValue(ObjRoutine* routine, Value callee, int argCount
     } else if (IS_NATIVE(callee)) {
         NativeFn native = AS_NATIVE(callee);
         if (native(routine, argCount)) {
-            Value result = pop(routine);
-            popN(routine, argCount + 1);
-            push(routine, result);
+            popNBehindTop(routine, argCount + 1);
             return INTERPRET_OK;
         } else {
             return INTERPRET_RUNTIME_ERROR;
@@ -303,9 +301,7 @@ static InterpretResult callValue(ObjRoutine* routine, Value callee, int argCount
     } else if (IS_BUILTIN(callee)) {
         BuiltinFun builtin = AS_BUILTIN(callee);
         if (builtin(routine, argCount)) {
-            Value result = pop(routine);
-            popN(routine, argCount + 1);
-            push(routine, result);
+            popNBehindTop(routine, argCount + 1);
             return INTERPRET_OK;
         } else {
             return INTERPRET_RUNTIME_ERROR;
