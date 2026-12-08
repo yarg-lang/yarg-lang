@@ -97,7 +97,7 @@ void runOnCore1(ObjRoutine* routine) {
 #ifdef CYARG_PICO_SDK_TARGET
     vm.core1 = routine;
 
-    vm.core1->state = EXEC_RUNNING;
+    routineSetStateRunning(vm.core1);
     multicore_reset_core1();
     multicore_launch_core1(vmCore1Entry);
 
@@ -695,7 +695,7 @@ Value op_len(ObjRoutine* context) {
 
 InterpretResult run(ObjRoutine* routine) {
     CallFrame* frame = &routine->frames[routine->frameCount - 1];
-    routine->state = EXEC_RUNNING;
+    routineSetStateRunning(routine);
 
 #define READ_BYTE() (*frame->ip++)
 
