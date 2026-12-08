@@ -260,8 +260,7 @@ bool callfn(ObjRoutine* routine, ObjClosure* closure, int argCount) {
         return false;
     }
 
-    if (routine->frameCount == FRAMES_MAX) {
-        runtimeError(routine, "Stack overflow.");
+    if (routineStackOverflow(routine)) {
         return false;
     }
 
