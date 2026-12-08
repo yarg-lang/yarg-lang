@@ -833,9 +833,7 @@ InterpretResult run(ObjRoutine* routine) {
             assert(!IS_NIL(routine->error));
             return INTERPRET_RUNTIME_ERROR;
         }
-        if (routine->traceExecution) {
-            traceExecution(routine);
-        }
+        traceExecutionIfEnabled(routine);
 
         uint8_t instruction = READ_BYTE();
         switch (instruction) {

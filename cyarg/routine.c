@@ -540,13 +540,14 @@ static void traceValueStack(ObjRoutine* routine) {
     }
 }
 
-void traceExecution(ObjRoutine* routine) {
-    CallFrame* frame = &routine->frames[routine->frameCount - 1];
+void traceExecutionIfEnabled(ObjRoutine* routine) {
+    if (routine->traceExecution) {
+        CallFrame* frame = &routine->frames[routine->frameCount - 1];
 
-    traceValueStack(routine);
-    char functionName[17];
-    snprintf(functionName, sizeof(functionName), "%s:", frame->closure->function->fName ? frame->closure->function->fName->chars : "script");
-    printf("    %-16s", functionName);
-    disassembleInstruction(&frame->closure->function->chunk, 
-        (int)(frame->ip - frame->closure->function->chunk.code));
+        traceValueStack(routine);
+        char functionName[17];
+        snprintf(functionName, sizeof(functionName), "%s:", frame->closure->function->fName ? frame->closure->function->fName->chars : "script");
+        printf("    %-16s", functionName);
+        disassembleInstruction(&frame->closure->function->chunk, (int)(frame->ip - frame->closure->function->chunk.code));
+    }
 }

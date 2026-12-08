@@ -45,7 +45,7 @@ ValueCell* peekCell(ObjRoutine* routine, int distance);
 
 void runtimeError(ObjRoutine* routine, const char* format, ...);
 
-void traceExecution(ObjRoutine* routine);
+void traceExecutionIfEnabled(ObjRoutine* routine);
 
 ObjString* routineToString(Value routine);
 
