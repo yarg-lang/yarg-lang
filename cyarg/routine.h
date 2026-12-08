@@ -44,7 +44,7 @@ bool routineSuspendedOrUnbound(ObjRoutine* routine);
 bool routineErrorState(ObjRoutine* routine);
 int routineArity(const ObjRoutine* routine);
 
-size_t routineStackSize(ObjRoutine* routine);
+size_t routineStackSize(const ObjRoutine* routine);
 bool routineStackOverflow(ObjRoutine* routine);
 
 

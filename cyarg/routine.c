@@ -200,7 +200,7 @@ static void closeUpvalues(ObjRoutine* routine, size_t last) {
 }
 
 void op_close_upvalues(ObjRoutine* routine) {
-    closeUpvalues(routine, routine->stackTopIndex - 1);
+    closeUpvalues(routine, routineStackSize(routine) - 1);
     pop(routine);
 }
 
@@ -265,7 +265,7 @@ bool receiveFromRoutine(ObjRoutine* routine, ObjRoutine* target) {
 ValueCell* frameSlot(ObjRoutine* routine, CallFrame* frame, size_t index) {
     size_t stackElementIndex = frame->stackEntryIndex + index;
 
-    return peekCell(routine, (int) (routine->stackTopIndex - (stackElementIndex + 1)));
+    return peekCell(routine, (int) (routineStackSize(routine) - (stackElementIndex + 1)));
 }
 
 size_t stackOffsetOf(CallFrame* frame, size_t frameIndex) {
@@ -274,8 +274,7 @@ size_t stackOffsetOf(CallFrame* frame, size_t frameIndex) {
 
 void markRoutine(ObjRoutine* routine) {
 
-    size_t stackSize = routine->stackTopIndex;
-    for (int i = (int)(stackSize - 1); i >= 0; i--) {
+    for (int i = (int)(routineStackSize(routine) - 1); i >= 0; i--) {
         markValueCell(peekCell(routine, i));
     }
 
@@ -302,7 +301,7 @@ int routineArity(const ObjRoutine* routine) {
     return routine->entryFunction->function->arity;
 }
 
-size_t routineStackSize(ObjRoutine* routine) {
+size_t routineStackSize(const ObjRoutine* routine) {
     return routine->stackTopIndex;
 }
 
@@ -355,13 +354,13 @@ static ValueCell* slot(ObjRoutine* routine, size_t index) {
 }
 
 void push(ObjRoutine* routine, Value value) {
-    ValueCell* nextSlot = slot(routine, routine->stackTopIndex);
+    ValueCell* nextSlot = slot(routine, routineStackSize(routine));
 
     nextSlot->value = value;
     nextSlot->cellType = NULL;
     routine->stackTopIndex++;
 
-    if (((routine->stackTopIndex / SLICE_MAX) + 1) > routine->sliceCount) {
+    if (((routineStackSize(routine) / SLICE_MAX) + 1) > routine->sliceCount) {
         if (routine->addSlice) {
             if (!routine->addSlice(routine)) {
                 runtimeError(routine, "Value stack size exceeded.");
@@ -401,7 +400,7 @@ Value peek(ObjRoutine* routine, int distance) {
 
 ValueCell* peekCell(ObjRoutine* routine, int distance) {
 
-    ValueCell* targetCell = slot(routine, routine->stackTopIndex - 1 - distance);
+    ValueCell* targetCell = slot(routine, routineStackSize(routine) - 1 - distance);
 
     return targetCell;
 }
@@ -523,7 +522,7 @@ static void snprintTypeDescription(char* buffer, size_t bufferSize, const ObjCon
 #define MAX_STACK_LINE_VALUECELLS ((LOG_WIDTH - PREFIX_WIDTH) / VALUECELL_WIDTH)
 static void traceValueStack(ObjRoutine* routine) {
 
-    size_t stackSize = routine->stackTopIndex;
+    size_t stackSize = routineStackSize(routine);
     size_t stack_lines = (stackSize + MAX_STACK_LINE_VALUECELLS - 1) / MAX_STACK_LINE_VALUECELLS;
     size_t max_lines = MAX_STACK_TRACE_LINES == 0 ? stack_lines : MAX_STACK_TRACE_LINES;
 

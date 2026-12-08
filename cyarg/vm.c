@@ -268,7 +268,7 @@ bool callfn(ObjRoutine* routine, ObjClosure* closure, int argCount) {
     CallFrame* frame = &routine->frames[routine->frameCount++];
     frame->closure = closure;
     frame->ip = closure->function->chunk.code;
-    frame->stackEntryIndex = routine->stackTopIndex - (argCount + 1);
+    frame->stackEntryIndex = routineStackSize(routine) - (argCount + 1);
     return true;
 }
 
