@@ -595,6 +595,8 @@ bool new_Builtin(ObjRoutine* routine, int argCount) {
         case TypePointer: 
         case TypeYargType:
             return false; // unsupported (meaningless for types that can be nil)
+        case TypeImplementationObj:
+            return false; // unsupported (internal VM use only)
     }
     return false;
 }

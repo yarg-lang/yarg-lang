@@ -33,7 +33,7 @@ const SimpleYargTypes yargTypes = {
     .routine = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeRoutine },
     .channel = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeChannel },
     .syncGroup = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeSyncGroup },
-    .implementation_obj = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = 0 },
+    .implementation_obj = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeImplementationObj },
 };
 
 
@@ -200,6 +200,7 @@ bool is_nil_assignable_type(const ObjConcreteYargType* type) {
             case TypePointer:
             case TypeMap:
             case TypeYargType:
+            case TypeImplementationObj:
 
             // TODO: reconsider if Array should be nil-assignable
             case TypeArray:
@@ -287,6 +288,7 @@ size_t yt_sizeof_type_storage(const ObjConcreteYargType* type) {
         case TypeSyncGroup:
         case TypeMap:
         case TypeYargType:
+        case TypeImplementationObj:
             return sizeof(Value);
         }
     }
@@ -339,6 +341,7 @@ size_t yt_alignmentfor_type_storage(const ObjConcreteYargType* type) {
         case TypePointer:
         case TypeMap:
         case TypeYargType:
+        case TypeImplementationObj:
             return sizeof(Value);
         }
     }
