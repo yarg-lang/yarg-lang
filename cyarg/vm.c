@@ -1389,7 +1389,7 @@ InterpretResult run(ObjRoutine* routine) {
                     uint8_t isLocal = READ_BYTE();
                     uint8_t index = READ_BYTE();
                     if (isLocal) {
-                        closure->upvalues[i] = routineCaptureUpvalue(routine, frameSlot(routine, frame, index), stackOffsetOf(frame, index));
+                        closure->upvalues[i] = routineCaptureFrameUpvalue(routine, index);
                     } else {
                         closure->upvalues[i] = frame->closure->upvalues[index];
                     }

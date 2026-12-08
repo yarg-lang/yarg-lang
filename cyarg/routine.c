@@ -268,10 +268,6 @@ ValueCell* frameSlot(ObjRoutine* routine, CallFrame* frame, size_t index) {
     return peekCell(routine, (int) (routineStackSize(routine) - (stackElementIndex + 1)));
 }
 
-size_t stackOffsetOf(CallFrame* frame, size_t frameIndex) {
-    return frame->stackEntryIndex + frameIndex;
-}
-
 void markRoutine(ObjRoutine* routine) {
 
     for (int i = (int)(routineStackSize(routine) - 1); i >= 0; i--) {
@@ -305,7 +301,7 @@ void routineNewFrame(ObjRoutine* routine, ObjClosure* closure, int argCount) {
     frame->stackEntryIndex = routineStackSize(routine) - (argCount + 1);
 }
 
-ObjUpvalue* routineCaptureUpvalue(ObjRoutine* routine, ValueCell* local, size_t stackOffset) {
+static ObjUpvalue* routineCaptureUpvalueFromStack(ObjRoutine* routine, ValueCell* local, size_t stackOffset) {
     ObjUpvalue* prevUpvalue = NULL;
     ObjUpvalue* upvalue = routine->openUpvalues;
     while (upvalue != NULL && upvalue->stackOffset > stackOffset) {
@@ -327,6 +323,13 @@ ObjUpvalue* routineCaptureUpvalue(ObjRoutine* routine, ValueCell* local, size_t 
     }
 
     return createdUpvalue;
+}
+
+ObjUpvalue* routineCaptureFrameUpvalue(ObjRoutine* routine, uint8_t frameIndex) {
+    CallFrame* frame = routineCurrentFrame(routine);
+    size_t stackOffset = frame->stackEntryIndex + frameIndex;
+    ValueCell* local = frameSlot(routine, frame, frameIndex);
+    return routineCaptureUpvalueFromStack(routine, local, stackOffset);
 }
 
 CallFrame* routineCurrentFrame(ObjRoutine* routine) {

@@ -23,7 +23,6 @@ void bindEntryArgs(ObjRoutine* routine, Value entryArg);
 void pushEntryElements(ObjRoutine* routine);
 void enterEntryFunction(ObjRoutine* routine);
 ValueCell* frameSlot(ObjRoutine* routine, CallFrame* frame, size_t index);
-size_t stackOffsetOf(CallFrame* frame, size_t frameIndex);
 
 bool pinRoutine(ObjRoutine* routine, uintptr_t* address);
 void runAndRenter(ObjRoutine* routine);
@@ -36,7 +35,7 @@ bool startRoutine(ObjRoutine* context, ObjRoutine* target, size_t argCount);
 bool receiveFromRoutine(ObjRoutine* context, ObjRoutine* target);
 
 void routineNewFrame(ObjRoutine* routine, ObjClosure* closure, int argCount);
-ObjUpvalue* routineCaptureUpvalue(ObjRoutine* routine, ValueCell* local, size_t stackOffset);
+ObjUpvalue* routineCaptureFrameUpvalue(ObjRoutine* routine, uint8_t frameIndex);
 CallFrame* routineCurrentFrame(ObjRoutine* routine);
 
 void routineSetStateRunning(ObjRoutine* routine);
