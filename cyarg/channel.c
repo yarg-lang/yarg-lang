@@ -48,12 +48,12 @@ ObjChannelContainer* newChannel(ObjRoutine* routine, size_t capacity) {
 #ifdef CYARG_PTHREADS_SYNC
     channel->access = sem_open("/semaphore", O_CREAT, S_IRUSR | S_IWUSR, 0);
     if (channel->access == SEM_FAILED) {
-        pop(routine);
+        pop1(routine);
         runtimeError(routine, "Semaphore open failed.");
         return NULL;
     }
 #endif
-    pop(routine);
+    pop1(routine);
     return channel;
 }
 

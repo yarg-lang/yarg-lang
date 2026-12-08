@@ -169,7 +169,7 @@ bool loadBuiltin(ObjRoutine* routine, int argCount) {
         Value functionVal = function ? FUNCTION_VAL(function) : NIL_VAL;
         push(routine, functionVal);
         Value loadResult = resultPair(NIL_VAL, functionVal);
-        pop(routine);
+        pop1(routine);
         push(routine, loadResult);
 
         setStructField(loadResult, 1, functionVal);
@@ -198,7 +198,7 @@ bool loadBuiltin(ObjRoutine* routine, int argCount) {
         push(routine, functionVal);
         ObjClosure* closure = newClosure(AS_FUNCTION(functionVal));
         setStructField(loadResult, 1, CLOSURE_VAL(closure));
-        pop(routine);
+        pop1(routine);
     }
 
     return true;
@@ -522,7 +522,7 @@ Value createPointerAndTarget(ObjRoutine* routine, const ObjConcreteYargType* tar
     ObjPackedContainer* targetContainer = AS_PACKEDCONTAINER(targetVal);
 
     Value pointerVal = createPackedContainerFor(targetContainer, 0, pointerType);
-    pop(routine);
+    pop1(routine);
     return pointerVal;
 }
 

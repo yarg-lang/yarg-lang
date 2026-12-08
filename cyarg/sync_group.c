@@ -31,7 +31,7 @@ ObjSyncGroup* newSyncGroup(ObjRoutine* routine, Value itemArray) {
 
     group->channel_array_val = itemArray;
     group->result_array_val = allocValueArray(group->num_channels);;
-    pop(routine);
+    pop1(routine);
     return group;
 }
 

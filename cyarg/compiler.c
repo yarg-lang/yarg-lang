@@ -129,7 +129,7 @@ static void errorAtValue(Value location, const char* message) {
     ObjString* locationString = valueAsSourceString(location);
     push(current->context, STRING_VAL(locationString));
     errorAt(locationString->chars, message);
-    pop(current->context);
+    pop1(current->context);
 }
 
 
@@ -645,7 +645,7 @@ static void generateExprCollectionInit(ObjExprCollectionInitializer* collection)
             generateExpr(element);
             generateExpr((ObjExpr*)item_or_pair);
             emitByte(OP_SET_ELEMENT);
-            pop(current->context);
+            pop1(current->context);
         }
     }
 }

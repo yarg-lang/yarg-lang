@@ -197,7 +197,7 @@ exit:
     if (functions != 0) {
         currentFunction = functions[0];
         for (int i = 0; i < h->numChunks_; i++) {
-            pop(context);
+            pop1(context);
         }
         vm_free(functions);
     } else {

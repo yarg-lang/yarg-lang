@@ -53,7 +53,7 @@ ObjParser* newParser(ObjRoutine* context, ObjAst* ast, ObjScanner* scanner) {
     parser->prevExpr = NULL;
     parser->scanner = scanner;
     initDynamicObjArray(&parser->errors);
-    pop(context);
+    pop1(context);
     return parser;
 }
 
@@ -74,7 +74,7 @@ void pushWorkingNode(ObjParser* parser, Obj* obj) {
 }
 
 void popWorkingNode(ObjParser* parser) {
-    pop(parser->context);
+    pop1(parser->context);
 } 
 
 typedef ObjExpr* (*AstParseFn)(ObjParser* parser, bool canAssign);
@@ -959,7 +959,7 @@ static ObjStmtExpression* expressionStatement(ObjParser* parser, ObjType type, b
         stmt->expression = expression(parser);
         consumeStatementSeparator(parser, msg);
     }
-    pop(parser->context);
+    pop1(parser->context);
     return stmt;
 }
 
@@ -975,7 +975,7 @@ static ObjStmtPoke* pokeStatement(ObjParser* parser) {
         stmt->assignment = expression(parser);
     }
     consumeStatementSeparator(parser, "Expected next statement after value.");
-    pop(parser->context);
+    pop1(parser->context);
     return stmt;
 }
 
@@ -1074,7 +1074,7 @@ ObjStmt* ifStatement(ObjParser* parser) {
         ctrl->elseStmt = statement(parser);
     }
     
-    pop(parser->context);
+    pop1(parser->context);
     return (ObjStmt*)ctrl;
 }
 
@@ -1091,7 +1091,7 @@ ObjStmtWhile* whileStatement(ObjParser* parser) {
 
     loop->loop = statement(parser);
 
-    pop(parser->context);
+    pop1(parser->context);
     return loop;
 }
 
@@ -1124,14 +1124,14 @@ static ObjStmtFor* forStatement(ObjParser* parser) {
 
     loop->body = statement(parser);
 
-    pop(parser->context);
+    pop1(parser->context);
     return loop;
 }
 
 ObjStmtBlock* blockStatement(ObjParser* parser) {
     ObjStmtBlock* stmt = (ObjStmtBlock*) pushNewStmt(parser->context, OBJ_STMT_BLOCK, parser->previous.line);
     block(parser, &stmt->statements);
-    pop(parser->context);
+    pop1(parser->context);
     return stmt;
 }
 
@@ -1225,7 +1225,7 @@ static void placeAliasDeclaration(ObjParser* parser, ObjStmtPlaceDeclaration* pl
     consume(parser, TOKEN_IDENTIFIER, "Expect place name.");
     appendPlaceAlias(parser->context, place, location, parser->previous.start, parser->previous.length);
 
-    pop(parser->context);
+    pop1(parser->context);
     consumeStatementSeparator(parser, "Expected next statement after place declaration.");
 }
 
@@ -1243,7 +1243,7 @@ static ObjStmtPlaceDeclaration* placeDeclaration(ObjParser* parser) {
         placeAliasDeclaration(parser, place);
     }
 
-    pop(parser->context);
+    pop1(parser->context);
     return place;
 }
 

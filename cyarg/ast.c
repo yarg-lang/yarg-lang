@@ -64,7 +64,7 @@ void appendPlaceAlias(ObjRoutine* routine, ObjStmtPlaceDeclaration* place, ObjEx
     alias->name = copyString(name, nameLength);
     alias->location = location;
     appendToDynamicObjArray(&place->aliases, (Obj*)alias);
-    pop(routine);
+    pop1(routine);
 }
 
 bool isNilExpr(ObjExpr* expr) {
@@ -95,7 +95,7 @@ ObjExprNamedVariable* newExprNamedVariable(ObjRoutine* routine, const char* name
     ObjExprNamedVariable* var = ALLOCATE_OBJ(ObjExprNamedVariable, OBJ_EXPR_NAMEDVARIABLE);
     push(routine, IMPL_OBJ_VAL(var));
     var->name = copyString(name, nameLength);
-    pop(routine);
+    pop1(routine);
     return var;
 }
 
@@ -113,7 +113,7 @@ ObjExprValueLiteral* newExprStringLiteral(ObjRoutine* routine, const char* str, 
     ObjExprValueLiteral* string = ALLOCATE_OBJ(ObjExprValueLiteral, OBJ_EXPR_VALUE_LITERAL);
     push(routine, IMPL_OBJ_VAL(string));
     string->value = STRING_VAL(copyStringWithEscapes(str, strLength));
-    pop(routine);
+    pop1(routine);
     return string;
 }
 
@@ -124,7 +124,7 @@ ObjExprValueLiteral* newExprNumberFromCint(ObjRoutine* routine, int constant) {
     int_set_i(constant, AS_INT(lit->value));
     AS_BIG_SMALL_INT(lit->value).literal_ = true;
     AS_INT(lit->value)->literal_ = true;
-    pop(routine);
+    pop1(routine);
     return lit;
 }
 
@@ -138,7 +138,7 @@ ObjExprValueLiteral* newExprNumberFromCstring(ObjRoutine* routine, const char* s
     AS_BIG_SMALL_INT(val->value).literal_ = true;
     AS_INT(val->value)->literal_ = true;
 
-    pop(routine);
+    pop1(routine);
     return val;
 }
 
@@ -148,7 +148,7 @@ ObjExprValueLiteral* newExprNumberFromCuint64(ObjRoutine* routine, uint64_t numb
     allocateIntValueFromCuint64(&lit->value, number);
     AS_BIG_SMALL_INT(lit->value).literal_ = true;
     AS_INT(lit->value)->literal_ = true;
-    pop(routine);
+    pop1(routine);
     return lit;
 }
 
@@ -199,7 +199,7 @@ ObjExprDot* newExprDot(ObjRoutine* routine, const char* name, int nameLength) {
     ObjExprDot* expr = ALLOCATE_OBJ(ObjExprDot, OBJ_EXPR_DOT);
     push(routine, IMPL_OBJ_VAL(expr));
     expr->name = copyString(name, nameLength);
-    pop(routine);
+    pop1(routine);
     return expr;
 }
 
@@ -207,7 +207,7 @@ ObjExprSuper* newExprSuper(ObjRoutine* routine, const char* name, int nameLength
     ObjExprSuper* expr = ALLOCATE_OBJ(ObjExprSuper, OBJ_EXPR_SUPER);
     push(routine, IMPL_OBJ_VAL(expr));
     expr->name = copyString(name, nameLength);
-    pop(routine);
+    pop1(routine);
     return expr;
 }
 
