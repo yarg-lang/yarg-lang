@@ -3,12 +3,6 @@
 #include <pico/stdlib.h>
 #endif
 
-#ifdef CYARG_FEATURE_HOSTED_REPL
-#include <string.h>
-#include <stdio.h>
-#include <sysexits.h>
-#endif
-
 #include "common.h"
 #include "vm_mutex.h"
 #include "vm.h"
@@ -19,6 +13,12 @@
 #endif
 
 #include "packed_containers.h"
+
+#ifdef CYARG_FEATURE_HOSTED_REPL
+#include <string.h>
+#include <stdio.h>
+#include <sysexits.h>
+#endif
 
 #ifdef CYARG_FEATURE_HOSTED_REPL
 void usageMessage(FILE* destination) {
