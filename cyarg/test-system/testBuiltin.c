@@ -53,6 +53,7 @@ bool setBuiltin(ObjRoutine *routine, int argCount)
             uint32_t value = AS_UI32(arg1);
             
             testIntrinsicsSetMemory(address, value);
+            push(routine, NIL_VAL);
             ok = true;
         }
     }
@@ -74,6 +75,7 @@ bool readBuiltin(ObjRoutine *routine, int argCount) {
         Value arg0 = peek(routine, 0);
         size_t address = AS_ADDRESS(arg0);
         testIntrinsicsExpectReadAnyValue(address);
+        push(routine, NIL_VAL);
         ok = true;
     }
     else if (argCount == 2 && IS_UI32(peek(routine, 0)) && IS_ADDRESS(peek(routine, 1)))
@@ -83,6 +85,7 @@ bool readBuiltin(ObjRoutine *routine, int argCount) {
         size_t address = AS_ADDRESS(arg0);
         uint32_t value = AS_UI32(arg1);
         testIntrinsicsExpectRead(address, value);
+        push(routine, NIL_VAL);
         ok = true;
     }
 
@@ -90,10 +93,7 @@ bool readBuiltin(ObjRoutine *routine, int argCount) {
     {
         runtimeError(routine, "Expected an address to peek or and address and a value.");
     }
-    else
-    {
-        push(routine, NIL_VAL);
-    }
+
     return ok;
 }
 
@@ -104,6 +104,7 @@ bool writeBuiltin(ObjRoutine *routine, int argCount) {
         Value arg0 = peek(routine, 0);
         size_t address = AS_ADDRESS(arg0);
         testIntrinsicsExpectWriteAnyValue(address);
+        push(routine, NIL_VAL);
         ok = true;
     }
     else if (argCount == 2 && IS_ADDRESS(peek(routine, 1)) && IS_UI32(peek(routine, 0)))
@@ -113,6 +114,7 @@ bool writeBuiltin(ObjRoutine *routine, int argCount) {
         size_t address = AS_ADDRESS(arg0);
         uint32_t value = AS_UI32(arg1);
         testIntrinsicsExpectWrite(address, value);
+        push(routine, NIL_VAL);
         ok = true;
     }
 
@@ -120,10 +122,7 @@ bool writeBuiltin(ObjRoutine *routine, int argCount) {
     {
         runtimeError(routine, "Expected an address to poke or and address and a value.");
     }
-    else
-    {
-        push(routine, NIL_VAL);
-    }
+
     return ok;
 }
 
@@ -159,21 +158,19 @@ bool syncBuiltin(ObjRoutine *routine, int argCount)
     TsLog *log = testIntrinsicsSync();
 
     Value resultArrayVal = allocValueArray(log->n_);
-    push(routine, resultArrayVal);
 
     for (size_t i = 0; i < log->n_; i++)
     {
-//        printf("%s\n", log->i_[i]); // until log gets coppied to *result
         // log entries created with vm_(re)alloc, so we can take ownership.
         ObjString *s = takeString(log->i_[i], (int)strlen(log->i_[i]));
         setArrayElement(resultArrayVal, i, STRING_VAL(s));
     }
-
     vm_free(log->i_);
     log->i_ = NULL;
     log->n_ = 0;
     log->e_ = 0;
-    log->n_ = 0;
+
+    push(routine, resultArrayVal);
 
     return true;
 }
