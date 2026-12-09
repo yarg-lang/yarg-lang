@@ -113,7 +113,11 @@ void blackenObject(Obj* object) {
             markObject((Obj*)container->storage);
             break;
         }
-        case OBJ_UNOWNED_PACKEDCONTAINER: break;
+        case OBJ_UNOWNED_PACKEDCONTAINER: {
+            ObjPackedContainer* container = (ObjPackedContainer *)object;
+            markValue(container->destination);
+            break;
+        }
 
         case OBJ_NATIVE: break;
         case OBJ_BUILTIN: break;
