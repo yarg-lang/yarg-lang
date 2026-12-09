@@ -30,6 +30,7 @@ static Value nativeArgument(ObjRoutine* routine, size_t argCount, size_t argumen
 }
 
 bool irq_add_shared_handlerNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
 
     Value numVal = nativeArgument(routine, argCount, 0);
     Value address = nativeArgument(routine, argCount, 1);
@@ -67,10 +68,12 @@ bool irq_add_shared_handlerNative(ObjRoutine* routine, int argCount) {
 #endif
 
     push(routine, NIL_VAL);
+    RS_EXIT(1);
     return true;
 }
 
 bool irq_remove_handlerNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
 
     Value numVal = nativeArgument(routine, argCount, 0);
     Value address = nativeArgument(routine, argCount, 1);
@@ -102,21 +105,25 @@ bool irq_remove_handlerNative(ObjRoutine* routine, int argCount) {
 
     removePinnedRoutine(isrRoutine);
     push(routine, NIL_VAL);
+    RS_EXIT(1);
     return true;
 }
 
 
 bool clockNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
     if (argCount != 0) {
         runtimeError(routine, "Expected 0 arguments but got %d.", argCount);
         return false;
     }
 
     push(routine, SIZE_T_UI_VAL(clock() / CLOCKS_PER_SEC));
+    RS_EXIT(1);
     return true;
 }
 
 bool clock_get_hzNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
     if (argCount != 1) {
         runtimeError(routine, "Expected 1 arguments but got %d.", argCount);
         return false;
@@ -135,10 +142,12 @@ bool clock_get_hzNative(ObjRoutine* routine, int argCount) {
 #endif
 
     push(routine, SIZE_T_UI_VAL(res));
+    RS_EXIT(1);
     return true;
 }
 
 bool stdin_getsNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
     if (argCount != 0) {
         runtimeError(routine, "Expected 0 arguments but got %d.", argCount);
         return false;
@@ -147,6 +156,7 @@ bool stdin_getsNative(ObjRoutine* routine, int argCount) {
     char buffer[4096];
     while (fgets(buffer, sizeof(buffer), stdin) == NULL) {
         push(routine, NIL_VAL);
+        RS_EXIT(1);
         return true;
     }
     size_t length = strlen(buffer);
@@ -154,17 +164,21 @@ bool stdin_getsNative(ObjRoutine* routine, int argCount) {
         buffer[length - 1] = '\0';
         length--;
     }
-
-    push(routine, STRING_VAL(copyString(buffer, (int) length)));
+    ObjString *s = copyString(buffer, (int) length);
+    push(routine, STRING_VAL(s));
+    RS_EXIT(1);
     return true;
 }
 
 bool stdin_eofNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
     push(routine, BOOL_VAL(feof(stdin)));
+    RS_EXIT(1);
     return true;
 }
 
 bool stdout_putsNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
     if (argCount != 1) {
         runtimeError(routine, "Expected 1 argument but got %d.", argCount);
         return false;
@@ -182,10 +196,12 @@ bool stdout_putsNative(ObjRoutine* routine, int argCount) {
     int32_t res = fputs(AS_CSTRING(strVal), stdout);
     push(routine, I32_VAL(res));
 #endif
+    RS_EXIT(1);
     return true;
 }
 
 bool stderr_putsNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
     if (argCount != 1) {
         runtimeError(routine, "Expected 1 argument but got %d.", argCount);
         return false;
@@ -203,10 +219,12 @@ bool stderr_putsNative(ObjRoutine* routine, int argCount) {
     int32_t res = fputs(AS_CSTRING(strVal), stderr);
     push(routine, I32_VAL(res));
 #endif
+    RS_EXIT(1);
     return true;
 }
 
 bool stderr_put_newlineNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
     if (argCount != 0) {
         runtimeError(routine, "Expected 0 arguments but got %d.", argCount);
         return false;
@@ -219,22 +237,26 @@ bool stderr_put_newlineNative(ObjRoutine* routine, int argCount) {
     int32_t res = fputs("\n", stderr);
     push(routine, I32_VAL(res));
 #endif
+    RS_EXIT(1);
     return true;
 }
 
 
 #if defined(CYARG_FEATURE_HOSTED_REPL)
 bool host_argcNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
     if (argCount != 0) {
         runtimeError(routine, "Expected 0 arguments but got %d.", argCount);
         return false;
     }
 
     push(routine, I32_VAL(vmHost.argc));
+    RS_EXIT(1);
     return true;
 }
 
 bool host_argnNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
     if (argCount != 1) {
         runtimeError(routine, "Expected 1 argument but got %d.", argCount);
         return false;
@@ -251,12 +273,14 @@ bool host_argnNative(ObjRoutine* routine, int argCount) {
         return false;
     }
 
-    Value result = STRING_VAL(copyString(vmHost.argv[index], (int) strlen(vmHost.argv[index])));
-    push(routine, result);
+    ObjString *s = copyString(vmHost.argv[index], (int) strlen(vmHost.argv[index]));
+    push(routine, STRING_VAL(s));
+    RS_EXIT(1);
     return true;
 }
 
 bool host_exitCodeNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
     if (argCount != 1) {
         runtimeError(routine, "Expected 1 argument but got %d.", argCount);
         return false;
@@ -270,11 +294,13 @@ bool host_exitCodeNative(ObjRoutine* routine, int argCount) {
     size_t code = as_positive_integer(codeVal);
     vmHost.exitCode = (int) code;
     push(routine, NIL_VAL);
+    RS_EXIT(1);
     return true;
 }
 #endif
 
 bool readFileIntoBufferNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
     if (argCount != 3) {
         runtimeError(routine, "Expected 3 arguments but got %d.", argCount);
         return false;
@@ -305,10 +331,12 @@ bool readFileIntoBufferNative(ObjRoutine* routine, int argCount) {
     readFileIntoBuffer(path, buf, bufferSize);
 
     push(routine, NIL_VAL);
+    RS_EXIT(1);
     return true;
 }
 
 bool fileSizeNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
     if (argCount != 1) {
         runtimeError(routine, "Expected 1 argument but got %d.", argCount);
         return false;
@@ -324,10 +352,12 @@ bool fileSizeNative(ObjRoutine* routine, int argCount) {
     size_t size = fileSize(path);
 
     push(routine, SIZE_T_UI_VAL(size));
+    RS_EXIT(1);
     return true;
 }
 
 bool fileExistsNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
     if (argCount != 1) {
         runtimeError(routine, "Expected 1 argument but got %d.", argCount);
         return false;
@@ -341,10 +371,12 @@ bool fileExistsNative(ObjRoutine* routine, int argCount) {
     const char* path = AS_CSTRING(pathVal);
 
     push(routine, BOOL_VAL(fileExists(path)));
+    RS_EXIT(1);
     return true;
 }
 
 bool vm_xip_string_nodeNative(ObjRoutine* routine, int argCount) {
+    RS_ENTRY;
     if (argCount != 1) {
         runtimeError(routine, "Expected 1 argument but got %d.", argCount);
         return false;
@@ -371,5 +403,7 @@ bool vm_xip_string_nodeNative(ObjRoutine* routine, int argCount) {
 
     Value stringVal = cstring_val(string);
     push(routine, stringVal);
+
+    RS_EXIT(1);
     return true;
 }

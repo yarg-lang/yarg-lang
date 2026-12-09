@@ -42,6 +42,7 @@ BuiltinFun getTestSystemBuiltin(uint8_t builtin)
 
 bool setBuiltin(ObjRoutine *routine, int argCount)
 {
+    RS_ENTRY;
     bool ok = false;
     if (argCount == 2)
     {
@@ -65,10 +66,12 @@ bool setBuiltin(ObjRoutine *routine, int argCount)
     {
         push(routine, NIL_VAL);
     }
+    RS_EXIT(ok != false);
     return ok;
 }
 
 bool readBuiltin(ObjRoutine *routine, int argCount) {
+    RS_ENTRY;
     bool ok = false;
     if (argCount == 1 && IS_ADDRESS(peek(routine, 0)))
     {
@@ -93,11 +96,12 @@ bool readBuiltin(ObjRoutine *routine, int argCount) {
     {
         runtimeError(routine, "Expected an address to peek or and address and a value.");
     }
-
+    RS_EXIT(1);
     return ok;
 }
 
 bool writeBuiltin(ObjRoutine *routine, int argCount) {
+    RS_ENTRY;
     bool ok = false;
     if (argCount == 1 && IS_ADDRESS(peek(routine, 0)))
     {
@@ -118,15 +122,16 @@ bool writeBuiltin(ObjRoutine *routine, int argCount) {
         ok = true;
     }
 
-    if (!ok)
-    {
+    if (!ok) {
         runtimeError(routine, "Expected an address to poke or and address and a value.");
+    } else {
+        RS_EXIT(ok != false);
     }
-
     return ok;
 }
 
 bool interruptBuiltin(ObjRoutine *routine, int argCount) {
+    RS_ENTRY;
     bool ok = false;
     if (argCount == 1)
     {
@@ -149,12 +154,14 @@ bool interruptBuiltin(ObjRoutine *routine, int argCount) {
     else
     {
         push(routine, NIL_VAL);
+        RS_EXIT(1);
     }
     return ok;
 }
 
 bool syncBuiltin(ObjRoutine *routine, int argCount)
 {
+    RS_ENTRY;
     TsLog *log = testIntrinsicsSync();
 
     Value resultArrayVal = allocValueArray(log->n_);
@@ -172,5 +179,6 @@ bool syncBuiltin(ObjRoutine *routine, int argCount)
 
     push(routine, resultArrayVal);
 
+    RS_EXIT(1);
     return true;
 }

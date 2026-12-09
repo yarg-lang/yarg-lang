@@ -7,6 +7,17 @@
 
 #include "value.h"
 
+#include <inttypes.h>
+
+#ifdef DEBUG_ROUTINE_STACK
+#include <assert.h>
+#define RS_ENTRY        size_t _rs_entry_ = routineStackSize(routine)
+#define RS_EXIT(EX)     do { assert(routineStackSize(routine) - _rs_entry_ - (EX) == 0); } while (0)
+#else
+#define RS_ENTRY
+#define RS_EXIT(EX) do;while(0)
+#endif
+
 typedef struct ObjRoutine ObjRoutine;
 typedef struct ObjClosure ObjClosure;
 typedef struct ObjUpvalue ObjUpvalue;

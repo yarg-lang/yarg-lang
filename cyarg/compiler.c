@@ -63,10 +63,11 @@ typedef struct ClassCompiler {
 static struct Compiler* current = NULL;
 static ClassCompiler* currentClass = NULL;
 
-static void initCompiler(Compiler* compiler, FunctionType type, ObjString* name, ObjRoutine* context) {
+static void initCompiler(Compiler* compiler, FunctionType type, ObjString* name, ObjRoutine* routine) {
+    RS_ENTRY;
 
     compiler->enclosing = current;
-    compiler->context = context;
+    compiler->context = routine;
     compiler->function = NULL;
     compiler->type = type;
     compiler->recent = NULL;
@@ -94,6 +95,7 @@ static void initCompiler(Compiler* compiler, FunctionType type, ObjString* name,
     } else {
         local->name = vm.emptyString;
     }
+    RS_EXIT(0);
 }
 
 static void errorAt(const char* location, const char* message) {
@@ -1206,6 +1208,7 @@ static ObjFunction* endCompiler() {
 }
 
 Value compile(ObjRoutine* routine) {
+    RS_ENTRY;
     Value source = peek(routine, 0);
 
     ObjScanner* scanner = newScanner(AS_STRING(source));
@@ -1247,6 +1250,7 @@ Value compile(ObjRoutine* routine) {
     }
 
     popN(routine, 7);
+    RS_EXIT(0);
     return result;
 }
 

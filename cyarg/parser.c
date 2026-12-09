@@ -45,6 +45,7 @@ typedef struct ObjParser {
 } ObjParser;
 
 ObjParser* newParser(ObjRoutine* routine, ObjAst* ast, ObjScanner* scanner) {
+    RS_ENTRY;
     ObjParser* parser = ALLOCATE_OBJ(ObjParser, OBJ_PARSER);
     push(routine, IMPL_OBJ_VAL((Obj*)parser));
     parser->panicMode = false;
@@ -54,6 +55,7 @@ ObjParser* newParser(ObjRoutine* routine, ObjAst* ast, ObjScanner* scanner) {
     parser->scanner = scanner;
     initDynamicObjArray(&parser->errors);
     pop1(routine);
+    RS_EXIT(0);
     return parser;
 }
 
@@ -1267,7 +1269,7 @@ ObjStmt* declaration(ObjParser* parser) {
 }
 
 Value parse(ObjRoutine* routine) {
-
+    RS_ENTRY;
     ObjParser* parser = (ObjParser*)AS_OBJ(peek(routine, 0));
     advance(parser);
 
@@ -1280,8 +1282,11 @@ Value parse(ObjRoutine* routine) {
     }
 
     if (parser->errors.objectCount > 0) {
-        return duplicateAsValueArray(&parser->errors);
+        Value v = duplicateAsValueArray(&parser->errors);
+        RS_EXIT(0);
+        return v;
     } else {
+        RS_EXIT(0);
         return NIL_VAL;
     }
 }

@@ -22,6 +22,7 @@ typedef struct ObjSyncGroup {
 } ObjSyncGroup;
 
 ObjSyncGroup* newSyncGroup(ObjRoutine* routine, Value itemArray) {
+    RS_ENTRY;
     ObjSyncGroup* group = ALLOCATE_OBJ(ObjSyncGroup, OBJ_SYNCGROUP);
     push(routine, SYNCGROUP_VAL(group));
     vm_mutex_init(&group->group_lock);
@@ -32,6 +33,7 @@ ObjSyncGroup* newSyncGroup(ObjRoutine* routine, Value itemArray) {
     group->channel_array_val = itemArray;
     group->result_array_val = allocValueArray(group->num_channels);;
     pop1(routine);
+    RS_EXIT(0);
     return group;
 }
 

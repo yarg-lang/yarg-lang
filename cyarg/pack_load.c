@@ -16,7 +16,8 @@ enum { PACKAGE_OK = 0, PACKAGE_DATAERR = 65, PACKAGE_PROTOCOL = 71, PACKAGE_SOFT
 int8_t const packageMagic[PACKAGE_MAGIC_LEN] = {0x79, 0x0a, 0x72, 0x67, 0xff, 0x42};
 int16_t const packageVersion = 0x2608;
 
-ObjFunction *loadPackageFromBuffer(ObjRoutine* context, uint8_t* buffer, size_t bufferSize) {
+ObjFunction *loadPackageFromBuffer(ObjRoutine* routine, uint8_t* buffer, size_t bufferSize) {
+    RS_ENTRY;
     int r = PACKAGE_OK;
 
     ObjFunction **functions = 0;
@@ -80,7 +81,7 @@ ObjFunction *loadPackageFromBuffer(ObjRoutine* context, uint8_t* buffer, size_t 
 
     for (int i = 0; i < h->numChunks_; i++) {
         functions[i] = newFunction();
-        push(context, FUNCTION_VAL(functions[i]));
+        push(routine, FUNCTION_VAL(functions[i]));
     }
 
     uint8_t const *startOfCode = next;
@@ -191,13 +192,14 @@ ObjFunction *loadPackageFromBuffer(ObjRoutine* context, uint8_t* buffer, size_t 
             }
             DP(printf("\n"));
         }
+        RS_EXIT(h->numChunks_);
     }
 
 exit:
     if (functions != 0) {
         currentFunction = functions[0];
         for (int i = 0; i < h->numChunks_; i++) {
-            pop1(context);
+            pop1(routine);
         }
         vm_free(functions);
     } else {
@@ -206,8 +208,11 @@ exit:
 
     DP(printf("chunks__:%u\nints__:%u\nstrings__:%u\ncode__:%u\nlines__:%u\nnames__:%u\nend__:%u\n", chunks__, ints__, strings__, code__, lines__, names__, end__));
 
-    if (r == PACKAGE_OK)
+    if (r == PACKAGE_OK) {
+        RS_EXIT(0);
         return currentFunction;
-    else
+    } else {
+        RS_EXIT(0);
         return 0;
+    }
 }
