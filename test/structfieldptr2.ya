@@ -1,0 +1,53 @@
+import("timer");
+
+var chan1 = make_channel();
+var p1 = uint32(0);
+fun handler1() {
+    share(chan1, p1);
+    p1 = 1 + p1;
+    poke timer.intr, uint32(REG_ALIAS_SET_BITS), 1; // 1 << 0
+    poke timer.alarm[0], uint32(99);
+}
+var handler_routine1 = make_routine(handler1);
+var handler_address1 = pin(handler_routine1);
+irq_add_shared_handler(0, handler_address1, 0);
+
+var chan2 = make_channel();
+var p2 = uint32(10);
+fun handler2() {
+    p2 = 1 + p2;
+    poke timer.intr, uint32(REG_ALIAS_SET_BITS), 2; // 1 << 1
+    poke timer.alarm[1], uint32(100);
+    share(chan2, p2);
+}
+var handler_routine2 = make_routine(handler2);
+var handler_address2 = pin(handler_routine2);
+irq_add_shared_handler(0, handler_address2, 0);
+
+var channels = [chan1, chan2];
+var group = make_sync_group(channels);
+irq_set_enabled(timer_irq[0], true);
+irq_set_enabled(timer_irq[1], true);
+var waitTime = clock(1);
+test_interrupt("TIMER_IRQ_0", true);
+test_interrupt("TIMER_IRQ_1", true);
+
+uint32 x = 0;
+while (x < 2000) {
+    var array = receive(group);
+    print string(clock(1) - waitTime) + " " + string(array);
+
+    if (array[0] != nil) {
+        test_interrupt("TIMER_IRQ_0", true);
+        x = array[0];
+    }
+    if (array[1] != nil) {
+        test_interrupt("TIMER_IRQ_1", true);
+        x = array[1];
+    }
+
+    waitTime = clock(1);
+    test_interrupt("TIMER_IRQ_0", true); // give it a kick as group seems to be broken, also falls over after a few iterations
+    test_interrupt("TIMER_IRQ_1", true);
+}
+print test_sync();
