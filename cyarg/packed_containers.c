@@ -251,6 +251,7 @@ Value duplicatePointer(Value pointer) {
     return pointer;
 }
 
+void *fff = 0;
 Value newPackedValueContainer(const ObjConcreteYargType* type) {
     ObjOwningPackedContainer* container = ALLOCATE_OBJ(ObjOwningPackedContainer, OBJ_PACKEDCONTAINER);
     tempObjRootPush((Obj*)container);

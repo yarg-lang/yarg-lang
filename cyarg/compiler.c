@@ -569,13 +569,16 @@ static void generateExprNamedVariable(ObjExprNamedVariable* var) {
     if (arg != -1) {
         getOp = OP_GET_LOCAL;
         setOp = OP_SET_LOCAL;
+//        printf("L%s %d %s:%s\n", (var->assignment ? "S" : "G"), arg, (current->function->fName ? current->function->fName->chars : ""), var->name->chars);
     } else if ((arg = resolveUpvalue(current, var->name)) != -1) {
         getOp = OP_GET_UPVALUE;
         setOp = OP_SET_UPVALUE;
+//        printf("U%s %d %s:%s\n", (var->assignment ? "S" : "G"), arg, (current->function->fName ? current->function->fName->chars : ""), var->name->chars);
     } else {
         arg = identifierConstant(var->name);
         getOp = OP_GET_GLOBAL;
         setOp = OP_SET_GLOBAL;
+//        printf("G%s %d %s:%s\n", (var->assignment ? "S" : "G"), arg, (current->function->fName ? current->function->fName->chars : ""), var->name->chars);
     }
     
     if (var->assignment) {

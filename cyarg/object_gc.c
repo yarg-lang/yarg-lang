@@ -115,6 +115,7 @@ void gc_objects(size_t newSize) {
     }
 }
 
+extern void *fff;
 void markObject(Obj* object) {
     assert(((uintptr_t) object & 7) == 0);
     if (object == NULL) return;

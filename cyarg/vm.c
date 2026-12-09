@@ -813,6 +813,8 @@ InterpretResult run(ObjRoutine* routine) {
         traceExecutionIfEnabled(routine);
 
         uint8_t instruction = READ_BYTE();
+        static int ssi = 0;
+        ssi++;
         switch (instruction) {
             case OP_CONSTANT: {
                 Value constant = READ_CONSTANT();
