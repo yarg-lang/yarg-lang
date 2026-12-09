@@ -14,26 +14,26 @@
 
 
 const SimpleYargTypes yargTypes = {
-    .boolean = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeBool },
-    .address = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeAddress },
-    .dbl = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeDouble },
-    .int8 = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeInt8 },
-    .uint8 = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeUint8 },
-    .int16 = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeInt16 },
-    .uint16 = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeUint16 },
-    .int32 = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeInt32 },
-    .uint32 = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeUint32 },
-    .int64 = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeInt64 },
-    .uint64 = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeUint64 },
-    .type = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeYargType },
-    .class_ = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeClass },
-    .string = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeString },
-    .integer = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeInt },
-    .function = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeFunction },
-    .routine = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeRoutine },
-    .channel = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeChannel },
-    .syncGroup = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeSyncGroup },
-    .implementation_obj = { .obj.isMarked = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeImplementationObj },
+    .boolean = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeBool },
+    .address = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeAddress },
+    .dbl = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeDouble },
+    .int8 = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeInt8 },
+    .uint8 = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeUint8 },
+    .int16 = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeInt16 },
+    .uint16 = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeUint16 },
+    .int32 = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeInt32 },
+    .uint32 = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeUint32 },
+    .int64 = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeInt64 },
+    .uint64 = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeUint64 },
+    .type = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeYargType },
+    .class_ = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeClass },
+    .string = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeString },
+    .integer = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeInt },
+    .function = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeFunction },
+    .routine = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeRoutine },
+    .channel = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeChannel },
+    .syncGroup = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeSyncGroup },
+    .implementation_obj = { .obj.isMarked = true, .obj.isOwned = true, .obj.next = NULL, .obj.type = OBJ_YARGTYPE, .yt = TypeImplementationObj },
 };
 
 
@@ -103,11 +103,11 @@ size_t arrayElementOffset(const ObjConcreteYargTypeArray* arrayType, size_t inde
 }
 
 ObjConcreteYargType* newYargStructType(size_t fieldCount) {
+    TR_ENTRY;
     ObjConcreteYargTypeStruct* t = ALLOCATE_OBJ(ObjConcreteYargTypeStruct, OBJ_YARGTYPE_STRUCT);
     t->core.yt = TypeStruct;
     t->alignment = 1;
     keyValueStoreInit(&t->field_names);
-    tempObjRootPush((Obj*)t);
 
     ObjConcreteYargType** fieldTypes = ALLOCATE(ObjConcreteYargType*, fieldCount);
     for (size_t i = 0; i < fieldCount; i++) {
@@ -123,7 +123,7 @@ ObjConcreteYargType* newYargStructType(size_t fieldCount) {
     t->field_types = fieldTypes;
     t->field_count = fieldCount;
 
-    tempRootPop();
+    TR_EXIT(1);
     return (ObjConcreteYargType*)t;
 }
 
@@ -132,7 +132,7 @@ ObjConcreteYargType* newYargPointerType(const ObjConcreteYargType* targetType) {
     p->core.yt = TypePointer;
 
     p->target_type = targetType;
-    return (ObjConcreteYargType*)p;
+    return &p->core;
 }
 
 void appendFieldType(ObjConcreteYargTypeStruct* st, ObjConcreteYargType* type, ObjString* name) {
@@ -474,45 +474,46 @@ bool isSupportedMapKeyType(const ObjConcreteYargType* type) {
 }
 
 static ObjString* typeLiteralToString(const ObjConcreteYargType* type) {
+    TR_ENTRY;
+    ObjString *s;
     if (type == NULL) {
-        return copyString("any", 3);
+        s = copyString("any", 3);
     }
 
-    switch (type->yt) {
-        case TypeBool: return copyString("bool", 4);
-        case TypeDouble: return copyString("mfloat64", 8);
-        case TypeInt: return copyString("int", 3);
-        case TypeInt8: return copyString("int8", 4);
-        case TypeUint8: return copyString("uint8", 5);
-        case TypeInt16: return copyString("int16", 5);
-        case TypeUint16: return copyString("uint16", 6);
-        case TypeInt32: return copyString("int32", 5);
-        case TypeUint32: return copyString("uint32", 6);
-        case TypeInt64: return copyString("int64", 5);
-        case TypeUint64: return copyString("uint64", 6);
-        case TypeAddress: return copyString("address", 7);
-        case TypeString: return copyString("string", 6);
-        case TypeClass: return copyString("Class", 5);
-        case TypeInstance: return copyString("Instance", 8);
-        case TypeFunction: return copyString("Function", 8);
-        case TypeRoutine: return copyString("Routine", 7);
-        case TypeChannel: return copyString("Channel", 7);
-        case TypeSyncGroup: return copyString("SyncGroup", 9);
-        case TypeYargType: return copyString("Type", 4);
+    else switch (type->yt) {
+        case TypeBool: s = copyString("bool", 4); break;
+        case TypeDouble: s = copyString("mfloat64", 8); break;
+        case TypeInt: s = copyString("int", 3); break;
+        case TypeInt8: s = copyString("int8", 4); break;
+        case TypeUint8: s = copyString("uint8", 5); break;
+        case TypeInt16: s = copyString("int16", 5); break;
+        case TypeUint16: s = copyString("uint16", 6); break;
+        case TypeInt32: s = copyString("int32", 5); break;
+        case TypeUint32: s = copyString("uint32", 6); break;
+        case TypeInt64: s = copyString("int64", 5); break;
+        case TypeUint64: s = copyString("uint64", 6); break;
+        case TypeAddress: s = copyString("address", 7); break;
+        case TypeString: s = copyString("string", 6); break;
+        case TypeClass: s = copyString("Class", 5); break;
+        case TypeInstance: s = copyString("Instance", 8); break;
+        case TypeFunction: s = copyString("Function", 8); break;
+        case TypeRoutine: s = copyString("Routine", 7); break;
+        case TypeChannel: s = copyString("Channel", 7); break;
+        case TypeSyncGroup: s = copyString("SyncGroup", 9); break;
+        case TypeYargType: s = copyString("Type", 4); break;
         case TypeArray: {
             const ObjConcreteYargTypeArray* array = (const ObjConcreteYargTypeArray*) type;
             ObjString* typeStr = typeLiteralToString(array->element_type);
-            tempRootPush(STRING_VAL(typeStr));
             char buffer[128];
             if (array->cardinality > 0) {
                 snprintf(buffer, sizeof(buffer), "%s[%zu]", typeStr->chars, array->cardinality);
             } else {
                 snprintf(buffer, sizeof(buffer), "%s[]", typeStr->chars);
             }
-            ObjString* result = copyString(buffer, (int)strlen(buffer));
-            tempRootPop();
-            return result;
+            vm_object_owned(&typeStr->obj);
+            s = copyString(buffer, (int)strlen(buffer));
         }
+            break;
         case TypeStruct: {
             const ObjConcreteYargTypeStruct* st = (const ObjConcreteYargTypeStruct*) type;
             char buffer[1024];
@@ -520,51 +521,50 @@ static ObjString* typeLiteralToString(const ObjConcreteYargType* type) {
             size_t cursor = strlen(buffer);
             for (size_t i = 0; i < st->field_count; i++) {
                 ObjString* fieldTypeStr = typeLiteralToString(st->field_types[i]);
-                tempRootPush(STRING_VAL(fieldTypeStr));
                 snprintf(buffer + cursor, sizeof(buffer) - cursor, "%s; ", fieldTypeStr->chars);
                 cursor = strlen(buffer);
-                tempRootPop();
+                vm_object_owned(&fieldTypeStr->obj);
             }
             snprintf(buffer + cursor, sizeof(buffer) - cursor, "}");
-            return copyString(buffer, (int)strlen(buffer));
+            s = copyString(buffer, (int)strlen(buffer));
         }
+            break;
         case TypePointer: {
             const ObjConcreteYargTypePointer* st = (const ObjConcreteYargTypePointer*) type;
             ObjString* typeStr = typeLiteralToString(st->target_type);
-            tempRootPush(STRING_VAL(typeStr));
             char buffer[128];
             snprintf(buffer, sizeof(buffer), "*%s", typeStr->chars);
-            ObjString* result = copyString(buffer, (int)strlen(buffer));
-            tempRootPop();
-            return result;
+            vm_object_owned(&typeStr->obj);
+            s = copyString(buffer, (int)strlen(buffer));
         }
+            break;
         case TypeMap: {
             const ObjConcreteYargTypeMap* mt = (const ObjConcreteYargTypeMap*) type;
             ObjString* typeStr = typeLiteralToString(mt->value_type);
-            tempRootPush(STRING_VAL(typeStr));
             ObjString* keyTypeStr = typeLiteralToString(mt->key_type);
-            tempRootPush(STRING_VAL(keyTypeStr));
             char buffer[128];
             snprintf(buffer, sizeof(buffer), "%s[%s]", typeStr->chars, keyTypeStr->chars);
-            ObjString* result = copyString(buffer, (int)strlen(buffer));
-            tempRootPop();
-            tempRootPop();
-            return result;
+            vm_object_owned(&typeStr->obj);
+            vm_object_owned(&keyTypeStr->obj);
+            s = copyString(buffer, (int)strlen(buffer));
         }
-        default: {
-            return copyString("Unknown", 7);
-        }
+            break;
+        default:
+            s = copyString("Unknown", 7);
+            break;
     }
+    TR_EXIT(1);
+    return s;
 }
 
 ObjString* typeToString(const ObjConcreteYargType* type) {
+    TR_ENTRY;
     ObjString* literalStr = typeLiteralToString(type);
-    tempRootPush(STRING_VAL(literalStr));
     ObjString* prefix = copyString("Type:", 5);
-    tempRootPush(STRING_VAL(prefix));
     ObjString* result = concatenateStrings(prefix, literalStr);
-    tempRootPop();
-    tempRootPop();
+    vm_object_owned(&literalStr->obj);
+    vm_object_owned(&prefix->obj);
+    TR_EXIT(1);
     return result;
 }
 

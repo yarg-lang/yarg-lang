@@ -7,6 +7,7 @@
 
 #include "pack_format.h"
 #include "object.h"
+#include "object_gc.h"
 #include "memory.h"
 #include "routine.h"
 #include "yargobject.h"
@@ -16,16 +17,19 @@ enum { PACKAGE_OK = 0, PACKAGE_DATAERR = 65, PACKAGE_PROTOCOL = 71, PACKAGE_SOFT
 int8_t const packageMagic[PACKAGE_MAGIC_LEN] = {0x79, 0x0a, 0x72, 0x67, 0xff, 0x42};
 int16_t const packageVersion = 0x2608;
 
-ObjFunction *loadPackageFromBuffer(ObjRoutine* context, uint8_t* buffer, size_t bufferSize) {
+ObjFunction *loadPackageFromBuffer(ObjRoutine* routine, uint8_t* buffer, size_t bufferSize) {
+    TR_ENTRY;
+    RS_ENTRY;
     int r = PACKAGE_OK;
 
-    ObjFunction **functions = 0;
+    ObjFunction **functions = 0; // todo - use a DynamicObjArray
 
     PackageFileHeader* h = (PackageFileHeader*)buffer;
     assert(sizeof *h == 24);
 
     if (memcmp(h->magic_, packageMagic, PACKAGE_MAGIC_LEN) != 0) {
         r = PACKAGE_PROTOCOL;
+        goto exit;
     }
     if (h->version_ != packageVersion) {
         r = PACKAGE_DATAERR;
@@ -80,7 +84,8 @@ ObjFunction *loadPackageFromBuffer(ObjRoutine* context, uint8_t* buffer, size_t 
 
     for (int i = 0; i < h->numChunks_; i++) {
         functions[i] = newFunction();
-        push(context, FUNCTION_VAL(functions[i]));
+        push(routine, FUNCTION_VAL(functions[i]));
+        vm_object_owned(&functions[i]->obj);
     }
 
     uint8_t const *startOfCode = next;
@@ -126,6 +131,7 @@ ObjFunction *loadPackageFromBuffer(ObjRoutine* context, uint8_t* buffer, size_t 
     if (h->numLines_ > 0) {
         for (int i = 0; i < h->numChunks_; i++) {
             functions[i]->fName = copyString((char *)next, (int)strlen((char *)next)); // todo - mark as xip
+            vm_object_owned(&functions[i]->fName->obj);
             next += 16;
         }
     }
@@ -148,6 +154,7 @@ ObjFunction *loadPackageFromBuffer(ObjRoutine* context, uint8_t* buffer, size_t 
                 char *thisString = (char *)&stringFile[index];
                 ObjString *obj = copyString(thisString, (int)strlen(thisString)); // mark as xip
                 appendToDynamicValueArray(&currentFunction->chunk.constants, STRING_VAL(obj));
+                vm_object_owned(&obj->obj);
                 DP(printf(":\"%s\"", thisString));
                 break;
             }
@@ -158,6 +165,7 @@ ObjFunction *loadPackageFromBuffer(ObjRoutine* context, uint8_t* buffer, size_t 
                 Int *loadedInt = AS_INT(value);
                 memcpy(loadedInt, thisInt, sizeof (Int) + loadedInt->m_ * sizeof (uint16_t)); // should be able to shallow copy
                 appendToDynamicValueArray(&currentFunction->chunk.constants, value);
+                vm_value_owned(&value);
                 DP(printf(":"); int_print(thisInt));
                 break;
             }
@@ -170,16 +178,18 @@ ObjFunction *loadPackageFromBuffer(ObjRoutine* context, uint8_t* buffer, size_t 
             case PACK_CONST_TYPE_F: {
                 ObjFunction *thisFun = functions[index];
                 appendToDynamicValueArray(&currentFunction->chunk.constants, FUNCTION_VAL(thisFun));
+#if defined DEBUG_PACK
                 if (thisFun->fName != 0) {
                     char name[21];
                     int len = thisFun->fName->length;
                     len = len > 20 ? 20 : len;
                     memcpy(name, thisFun->fName->chars, len);
                     name[len] = '\0';
-                    DP(printf(":%s", name));
+                    printf(":%s", name);
                 } else {
-                    DP(printf(":<no name>"));
+                    printf(":<no name>");
                 }
+#endif // defined DEBUG_PACK
                 break;
             }
             case PACK_CONST_TYPE_A: {
@@ -191,13 +201,14 @@ ObjFunction *loadPackageFromBuffer(ObjRoutine* context, uint8_t* buffer, size_t 
             }
             DP(printf("\n"));
         }
+        RS_EXIT(h->numChunks_);
     }
 
 exit:
     if (functions != 0) {
         currentFunction = functions[0];
-        for (int i = 0; i < h->numChunks_; i++) {
-            pop1(context);
+        for (int i = 1; i < h->numChunks_; i++) {
+            pop1(routine); // all functions except currentFunction
         }
         vm_free(functions);
     } else {
@@ -206,8 +217,13 @@ exit:
 
     DP(printf("chunks__:%u\nints__:%u\nstrings__:%u\ncode__:%u\nlines__:%u\nnames__:%u\nend__:%u\n", chunks__, ints__, strings__, code__, lines__, names__, end__));
 
-    if (r == PACKAGE_OK)
+    if (r == PACKAGE_OK) {
+        TR_EXIT(0);
+        RS_EXIT(1);
         return currentFunction;
-    else
+    } else {
+        TR_EXIT(0);
+        RS_EXIT(0);
         return 0;
+    }
 }

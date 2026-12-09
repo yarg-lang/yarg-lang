@@ -32,10 +32,10 @@ for (var i = 0; i < len(interrupts); i = i + 1) {
 //test_interrupt(5)
 //test_interrupt("PIO0_IRQ_1")
 
-test_interrupt("USBCTRL_IRQ")
+test_interrupt("XIP_IRQ")
 test_interrupt("TIMER_IRQ_2")
 test_interrupt("TIMER_IRQ_3")
-test_interrupt("USBCTRL_IRQ")
+test_interrupt("XIP_IRQ")
 
 var result = 30 - 1
 //var results = new(any[result + 1])

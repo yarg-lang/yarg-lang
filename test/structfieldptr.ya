@@ -1,0 +1,29 @@
+import("timer");
+
+var chan1 = make_channel();
+var p1 = uint32(0);
+fun handler1() {
+    p1 = 1 + p1;
+    test_write(@x40056034, uint32(1)); test_write(@x40054010, uint32(99));
+    poke timer.intr, uint32(REG_ALIAS_SET_BITS), 1; // 1 << 0
+    poke timer.alarm[0], uint32(99);
+    share(chan1, p1);
+}
+var handler_routine1 = make_routine(handler1);
+var handler_address1 = pin(handler_routine1);
+irq_add_shared_handler(0, handler_address1, 0);
+
+irq_set_enabled(timer_irq[0], true);
+var waitTime = clock(1);
+test_interrupt("TIMER_IRQ_0", true);
+
+uint32 x = 0;
+while (x < 200000) {
+    x = receive(chan1);
+    print string(clock(1) - waitTime) + " " + string(x);
+
+    waitTime = clock(1);
+    test_interrupt("TIMER_IRQ_0");
+    print test_sync();
+}
+print test_sync();

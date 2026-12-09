@@ -55,23 +55,30 @@ void pinnedRoutine8(void) { vmPinnedRoutineHandler(8); }
 void pinnedRoutine9(void) { vmPinnedRoutineHandler(9); }
 
 bool installPinnedRoutine(ObjRoutine* pinnedRoutine, uintptr_t* address) {
+    vm_mutex_enter_blocking(&vm.env);
+
     for (size_t i = 0; i < MAX_PINNED_ROUTINES; i++) {
         if (vm.pinnedRoutines[i] == NULL) {
             vm.pinnedRoutines[i] = pinnedRoutine;
             *address = (uintptr_t)vm.pinnedRoutineHandlers[i];
+            vm_mutex_exit(&vm.env);
             return true;
         }
     }
+    vm_mutex_exit(&vm.env);
     return false;
 }
 
 bool removePinnedRoutine(uintptr_t address) {
+    vm_mutex_enter_blocking(&vm.env);
     for (size_t i = 0; i < MAX_PINNED_ROUTINES; i++) {
         if (vm.pinnedRoutineHandlers[i] == (PinnedRoutineHandler)address) {
             vm.pinnedRoutineHandlers[i] = NULL;
+            vm_mutex_exit(&vm.env);
             return true;
         }
     }
+    vm_mutex_exit(&vm.env);
     return false;
 }
 
@@ -124,26 +131,26 @@ void fatalVMError(const char* format, ...) {
 
 static void defineNative(ObjRoutine* context, const char* name, NativeFn function) {
     ObjString* nameString = copyString(name, (int)strlen(name));
-    push(context, STRING_VAL(nameString));
     ObjNative* native = newNative(function);
-    push(context, IMPL_OBJ_VAL(native));
 
     keyValueStoreSetValue(&vm.globals, nameString, &NATIVE_VAL(native));
-    popN(context, 2);
+
+    vm_object_owned(&native->obj);
+    vm_object_owned(&nameString->obj);
 }
 
 static void defineGlobal(ObjRoutine* context, const char* name, Value value) {
     ObjString* nameString = copyString(name, (int)strlen(name));
-    push(context, STRING_VAL(nameString));
 
     keyValueStoreSetValue(&vm.globals, nameString, &value);
-    pop1(context);
+    vm_object_owned(&nameString->obj);
 }
 
 void initVMMemory(void) {
 
     memset(&vm, 0, sizeof(VM));
 
+    vm_mutex_init(&vm.env);
     vm_mutex_init(&vm.mem);
     vm_heap_init(&vm.mem);
     vm_objects_init(&vm.mem);
@@ -176,9 +183,13 @@ void initVMRuntime(void) {
     initFunction(&vm.bootFunction);
 
     vm.initString = copyString("init", 4);
+    vm_object_owned(&vm.initString->obj);
     vm.thisString = copyString("this", 4);
+    vm_object_owned(&vm.thisString->obj);
     vm.superString = copyString("super", 5);
+    vm_object_owned(&vm.superString->obj);
     vm.emptyString = copyString("", 0);
+    vm_object_owned(&vm.emptyString->obj);
 
     defineNative(&vm.core0, "clock", clockNative);
     defineNative(&vm.core0, "c_clock_get_hz", clock_get_hzNative);
@@ -245,12 +256,13 @@ void markVMRoots(void) {
         markObject((Obj*)vm.pinnedRoutines[i]);
     }
 
-    markObject((Obj*)vm.libraryPath);
-    keyValueStoreMark(&vm.globals);
+    // todo - replace with xip strings - they need not be GCd but still need to be in the string store
     markObject((Obj*)vm.initString);
     markObject((Obj*)vm.thisString);
     markObject((Obj*)vm.superString);
     markObject((Obj*)vm.emptyString);
+    markObject((Obj*)vm.libraryPath);
+    keyValueStoreMark(&vm.globals);
 }
 
 bool callfn(ObjRoutine* routine, ObjClosure* closure, int argCount) {
@@ -279,6 +291,7 @@ static InterpretResult callValue(ObjRoutine* routine, Value callee, int argCount
         ObjClass* klass = AS_CLASS(callee);
         ValueCell* target = peekCell(routine, argCount);
         target->value = INSTANCE_VAL(newInstance(klass));
+        vm_value_owned(&target->value);
         target->cellType = NULL;
         Value initializer;
         if (keyValueStoreGetValue(&klass->methods, vm.initString, &initializer)) {
@@ -301,7 +314,7 @@ static InterpretResult callValue(ObjRoutine* routine, Value callee, int argCount
     } else if (IS_BUILTIN(callee)) {
         BuiltinFun builtin = AS_BUILTIN(callee);
         if (builtin(routine, argCount)) {
-            popNBehindTop(routine, argCount + 1);
+            popNBehindTop(routine, argCount);
             return INTERPRET_OK;
         } else {
             return INTERPRET_RUNTIME_ERROR;
@@ -354,10 +367,13 @@ static InterpretResult invoke(ObjRoutine* routine, ObjString* name, int argCount
         Value result = structField(receiver, index);
         if (!IS_CLOSURE(result)) {
             runtimeError(routine, "field value must be function.");
+            vm_value_owned(&result);
             return INTERPRET_RUNTIME_ERROR;
         }
 
-        return callfn(routine, AS_CLOSURE(result), argCount) ? INTERPRET_OK : INTERPRET_RUNTIME_ERROR;
+        InterpretResult r = callfn(routine, AS_CLOSURE(result), argCount) ? INTERPRET_OK : INTERPRET_RUNTIME_ERROR;
+        vm_value_owned(&result);
+        return r;
     }
 }
 
@@ -371,6 +387,7 @@ static void bindMethod(ObjRoutine* routine, ObjClass* klass, ObjString* name) {
     ObjBoundMethod* bound = newBoundMethod(peek(routine, 0), AS_CLOSURE(method));
     pop1(routine);
     push(routine, BOUNDMETHOD_VAL(bound));
+    vm_object_owned(&bound->obj);
 }
 
 static void defineMethod(ObjRoutine* routine, ObjString* name) {
@@ -381,8 +398,10 @@ static void defineMethod(ObjRoutine* routine, ObjString* name) {
 }
 
 static bool derefArrayElement(ObjRoutine* routine) {
+    TR_ENTRY;
     if (!is_positive_integer(peek(routine, 0))) {
         runtimeError(routine, "Expected an array and a positive or unsigned integer.");
+        TR_EXIT(0);
         return false;
     }
     size_t index = as_positive_integer(peek(routine, 0));
@@ -393,23 +412,27 @@ static bool derefArrayElement(ObjRoutine* routine) {
         const ObjConcreteYargTypeArray* arrayType = (const ObjConcreteYargTypeArray*)arrayVal.type;
         if (index >= arrayType->cardinality) {
             runtimeError(routine, "Array index %zu out of bounds.", index);
+            TR_EXIT(0);
             return false;
         }
         result = arrayElement(peek(routine, 1), index);
     } else {
         Value arrayVal = pointerDestination(peek(routine, 1));
-        tempRootPush(arrayVal);
         const ObjConcreteYargTypeArray* arrayType = (const ObjConcreteYargTypeArray*)arrayVal.type;
         if (index >= arrayType->cardinality) {
             runtimeError(routine, "Array index %zu out of bounds.", index);
+            vm_value_owned(&arrayVal);
+            TR_EXIT(0);
             return false;
         }
         result = arrayElementPointer(arrayVal, index);
-        tempRootPop();
+        vm_value_owned(&arrayVal);
     }
 
     popN(routine, 2);
     push(routine, result);
+    vm_value_owned(&result);
+    TR_EXIT(0);
     return true;
 }
 
@@ -444,6 +467,7 @@ static bool derefStructElement(ObjRoutine* routine) {
 
     popN(routine, 2);
     push(routine, result);
+    vm_value_owned(&result);
     return true;
 }
 
@@ -524,8 +548,9 @@ static void derefPtr(ObjRoutine* routine) {
 
     Value target = pointerDestination(pointerVal);
 
-    pop(routine);
+    pop1(routine);
     push(routine, target);
+    vm_value_owned(&target);
 }
 
 static bool isFalsey(Value value) {
@@ -539,6 +564,7 @@ static void concatenate(ObjRoutine* routine) {
     ObjString* result = concatenateStrings(a, b);
     popN(routine, 2);
     push(routine, STRING_VAL(result));
+    vm_object_owned(&result->obj);
 }
 
 static void promote(Value *left, Value *right)
@@ -618,15 +644,13 @@ void runtimeBinaryOpTypeError(ObjRoutine* routine, const char* op, const char* m
     Value rhs = peek(routine, 0);
 
     Value lhsType = concrete_typeof(lhs);
-    push(routine, lhsType);
     Value rhsType = concrete_typeof(rhs);
-    push(routine, rhsType);
     ObjString* lhsTypeName = valueToString(lhsType);
-    push(routine, STRING_VAL(lhsTypeName));
     ObjString* rhsTypeName = valueToString(rhsType);
-    push(routine, STRING_VAL(rhsTypeName));
 
     runtimeError(routine, "%s Operands %s %s must both be %s", op, lhsTypeName->chars, rhsTypeName->chars, message);
+    vm_object_owned(&rhsTypeName->obj);
+    vm_object_owned(&lhsTypeName->obj);
 }
 
 Value op_len(ObjRoutine* context) {
@@ -663,6 +687,7 @@ Value op_len(ObjRoutine* context) {
 }
 
 InterpretResult run(ObjRoutine* routine) {
+    TR_ENTRY;
     CallFrame* frame = routineCurrentFrame(routine);
     routineSetStateRunning(routine);
 
@@ -798,11 +823,14 @@ InterpretResult run(ObjRoutine* routine) {
 
     for (;;) {
         if (routineErrorState(routine)) {
+            TR_EXIT(0);
             return INTERPRET_RUNTIME_ERROR;
         }
         traceExecutionIfEnabled(routine);
 
         uint8_t instruction = READ_BYTE();
+        static int ssi = 0;
+        ssi++;
         switch (instruction) {
             case OP_CONSTANT: {
                 Value constant = READ_CONSTANT();
@@ -836,16 +864,18 @@ InterpretResult run(ObjRoutine* routine) {
             case OP_NIL: push(routine, NIL_VAL); break;
             case OP_TRUE: push(routine, BOOL_VAL(true)); break;
             case OP_FALSE: push(routine, BOOL_VAL(false)); break;
-            case OP_POP: pop1(routine); break;
+            case OP_POP: popN(routine, 1); break;
             case OP_GET_BUILTIN: {
                 uint8_t builtin = READ_BYTE();
                 BuiltinFun builtinFn = getBuiltinFunction(builtin);
                 if (builtinFn == NULL) {
                     runtimeError(routine, "Undefined builtin function (OP_GET_BUILTIN) '%d'.", builtin);
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 ObjBuiltin* builtinObj = newBuiltin(builtinFn);
                 push(routine, BUILTIN_VAL(builtinObj));
+                vm_object_owned(&routine->obj);
                 break;
             }
             case OP_SET_LOCAL: {
@@ -856,6 +886,7 @@ InterpretResult run(ObjRoutine* routine) {
 
                 if (!assignToValueCellTarget(lhsTrg, rhs->value)) {
                     runtimeError(routine, "Cannot set local variable to incompatible type.");
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 break;
@@ -872,6 +903,7 @@ InterpretResult run(ObjRoutine* routine) {
                 if (!keyValueStoreGet(&vm.globals, name, &cell)) {
                     runtimeError(routine, "Undefined variable (OP_GET_GLOBAL) '%s'.", name->chars);
                     vm_mutex_exit(&vm.env);
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 push(routine, cell.value);
@@ -897,11 +929,13 @@ InterpretResult run(ObjRoutine* routine) {
                     if (!assignToValueCellTarget(lhsTrg, rhs->value)) {
                         runtimeError(routine, "Cannot set global variable to incompatible type.");
                         vm_mutex_exit(&vm.env);
+                        TR_EXIT(0);
                         return INTERPRET_RUNTIME_ERROR;
                     }
                 } else {
                     runtimeError(routine, "Undefined variable (OP_SET_GLOBAL) '%s'.", name->chars);
                     vm_mutex_exit(&vm.env);
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 vm_mutex_exit(&vm.env);
@@ -913,6 +947,7 @@ InterpretResult run(ObjRoutine* routine) {
                 Value result;
                 if (!canInitialiseType(targetType, rhs->value, &result)) {
                     runtimeError(routine, "Cannot initialise variable with this value.");
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 popN(routine, 2);
@@ -924,6 +959,7 @@ InterpretResult run(ObjRoutine* routine) {
                 Value result = defaultValue(targetType);
                 pop1(routine);
                 pushTyped(routine, result, targetType);
+                vm_value_owned(&result);
                 break;
             }
             case OP_VALUE_BY_VALUE: {
@@ -931,6 +967,7 @@ InterpretResult run(ObjRoutine* routine) {
                 Value lhs = duplicateValue(rhs);
                 pop1(routine);
                 push(routine, lhs);
+                vm_value_owned(&lhs);
                 break;
             }
             case OP_GET_UPVALUE: {
@@ -948,6 +985,7 @@ InterpretResult run(ObjRoutine* routine) {
 
                 if (!assignToValueCellTarget(lhsTrg, rhs->value)) {
                     runtimeError(routine, "Cannot set local variable to incompatible type.");
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 break;
@@ -956,6 +994,7 @@ InterpretResult run(ObjRoutine* routine) {
                 if (!IS_INSTANCE(peek(routine, 0)) && !IS_STRUCT(peek(routine, 0)) && !isStructPointer(peek(routine, 0)) && !IS_INT(peek(routine, 0))) {
                     // int is a very special case, so we'll document the general case for ease of understanding.
                     runtimeError(routine, "Only instances, structs, pointers to structs have properties.");
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 if (IS_INSTANCE(peek(routine, 0))) {
@@ -977,27 +1016,35 @@ InterpretResult run(ObjRoutine* routine) {
                     const ObjConcreteYargTypeStruct* structType = (const ObjConcreteYargTypeStruct*)structVal.type;
                     if (!structFieldIndex(structType, name, &index)) {
                         runtimeError(routine, "field not present in struct.");
+                        TR_EXIT(0);
                         return INTERPRET_RUNTIME_ERROR;
                     }
                     Value result = structField(structVal, index);
                     pop1(routine);
                     push(routine, result);
+                    vm_value_owned(&result);
                 } else if (isStructPointer(peek(routine, 0))) {
                     Value pointerVal = peek(routine, 0);
                     ObjString* name = READ_STRING();
 
                     Value structVal = pointerDestination(pointerVal);
-                    tempRootPush(structVal);
                     size_t index;
                     if (!structFieldIndex((const ObjConcreteYargTypeStruct*)structVal.type, name, &index)) {
                         runtimeError(routine, "field not present in struct.");
+                        TR_EXIT(0);
                         return INTERPRET_RUNTIME_ERROR;
                     }
                     Value result = structFieldPointer(structVal, index);
+                    vm_value_owned(&structVal);
 
-                    tempRootPop();
-                    pop(routine);
+                    pop1(routine);
                     push(routine, result);
+                    vm_value_owned(&result);
+
+                    vm_object_owned(vm_object_alloc(sizeof (Obj), OBJ_INVALID)); // force GC
+                    result.as.obj=result.as.obj;
+                    structVal=structVal;
+
                 } else if (IS_INT(peek(routine, 0))) {
                     Value i = pop(routine);
                     Int *b = AS_INT(i);
@@ -1009,6 +1056,7 @@ InterpretResult run(ObjRoutine* routine) {
                     else
                     {
                         runtimeError(routine, "Undefined property '%s' on int. Only 'overflow' is available.", name->chars);
+                        TR_EXIT(0);
                         return INTERPRET_RUNTIME_ERROR;
                     }
                 }
@@ -1017,6 +1065,7 @@ InterpretResult run(ObjRoutine* routine) {
             case OP_SET_PROPERTY: {
                 if (!IS_INSTANCE(peek(routine, 1)) && !IS_STRUCT(peek(routine, 1))) {
                     runtimeError(routine, "Only instances and structs have fields.");
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 if (IS_INSTANCE(peek(routine, 1))) {
@@ -1032,10 +1081,12 @@ InterpretResult run(ObjRoutine* routine) {
                     size_t index;
                     if (!structFieldIndex((const ObjConcreteYargTypeStruct*)structVal.type, name, &index)) {
                         runtimeError(routine, "field not present in struct.");
+                        TR_EXIT(0);
                         return INTERPRET_RUNTIME_ERROR;
                     }
                     if (!setStructField(structVal, index, peek(routine, 0))) {
                         runtimeError(routine, "cannot assign to field type.");
+                        TR_EXIT(0);
                         return INTERPRET_RUNTIME_ERROR;
                     }
                     Value result = pop(routine);                 
@@ -1147,6 +1198,7 @@ InterpretResult run(ObjRoutine* routine) {
                     binaryIntOp(routine, "+");
                 } else {
                     runtimeError(routine, "Operands must be two numbers or two strings.");
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 break;
@@ -1206,6 +1258,7 @@ InterpretResult run(ObjRoutine* routine) {
                     binaryIntOp(routine, "%");
                 } else {
                     runtimeError(routine, "Operands must integers or unsigned integers of same type.");
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 break;
@@ -1231,6 +1284,7 @@ InterpretResult run(ObjRoutine* routine) {
                     unaryIntOp(routine, OP_NEGATE);
                 } else {
                     runtimeError(routine, "Operand must be a number or integer.");
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 break;
@@ -1241,20 +1295,22 @@ InterpretResult run(ObjRoutine* routine) {
                     runtimeError(routine, "Error: a non-nil value is required for error.");
                 } else if (IS_UNIFORMARRAY(errorValue)) {
                     // for now special case an array of errors
-                    routine->error = errorValue;
-                    routine->state = EXEC_ERROR;
-                    resetRoutine(routine);
+                    resetRoutine(routine, errorValue);
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 } else {
-                    runtimeError(routine, "Error: %s", valueToString(errorValue)->chars);
+                    ObjString *s = valueToString(errorValue);
+                    runtimeError(routine, "Error: %s", s->chars);
+                    vm_object_owned(&s->obj);
                 }
+                TR_EXIT(0);
                 return INTERPRET_RUNTIME_ERROR;
             }
             case OP_PRINT: {
                 ObjString* string = valueToString(peek(routine, 0));
-                push(routine, STRING_VAL(string));
                 printf("%s\n", string->chars);
-                popN(routine, 2);
+                vm_object_owned(&string->obj);
+                pop1(routine);
                 break;
             }
             case OP_POKE: {
@@ -1262,10 +1318,12 @@ InterpretResult run(ObjRoutine* routine) {
                 Value assignment = peek(routine, 1);
                 if (!(isAddressValue(location) || isUint32Pointer(location))) {
                     runtimeError(routine, "Location must be a pointer to an uint32 or address.");
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 if (!(is_positive_integer(assignment) || isAddressValue(assignment))) {
                     runtimeError(routine, "Value must be a positive integer or an address.");
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
 
@@ -1302,7 +1360,6 @@ InterpretResult run(ObjRoutine* routine) {
                 printf("poke 0x%08lx, 0x%08zx\n", nominal_address, val);
 #endif
                 popN(routine, 2);
-
                 break;
             }
             case OP_JUMP: {
@@ -1323,10 +1380,12 @@ InterpretResult run(ObjRoutine* routine) {
             case OP_LEN: {
                 Value result = op_len(routine);
                 if (IS_NIL(result)) {
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
-                popN(routine, 1);
+                pop1(routine);
                 push(routine, result);
+                vm_value_owned(&result);
                 break;
             }
             case OP_CALL_BUILTIN: {
@@ -1335,13 +1394,14 @@ InterpretResult run(ObjRoutine* routine) {
                 BuiltinFun builtinFn = getBuiltinFunction(builtin);
                 if (builtinFn == NULL) {
                     runtimeError(routine, "Undefined builtin function (OP_CALL_BUILTIN) '%d'.", builtin);
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 if (builtinFn(routine, argCount)) {
-                    Value result = pop(routine);
-                    popN(routine, argCount);
-                    push(routine, result);
+                    popNBehindTop(routine, argCount);
                 } else {
+                    popN(routine, argCount);
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 break;
@@ -1351,6 +1411,7 @@ InterpretResult run(ObjRoutine* routine) {
                 Value closure = peek(routine, argCount);
                 InterpretResult result = callValue(routine, closure, argCount);
                 if (result != INTERPRET_OK) {
+                    TR_EXIT(0);
                     return result;
                 }
                 frame = routineCurrentFrame(routine);
@@ -1361,6 +1422,7 @@ InterpretResult run(ObjRoutine* routine) {
                 int argCount = READ_BYTE();
                 InterpretResult result = invoke(routine, method, argCount);
                 if (result != INTERPRET_OK) {
+                    TR_EXIT(0);
                     return result;
                 }
                 frame = routineCurrentFrame(routine);
@@ -1372,6 +1434,7 @@ InterpretResult run(ObjRoutine* routine) {
                 ObjClass* superclass = AS_CLASS(pop(routine));
                 InterpretResult result = invokeFromClass(routine, superclass, method, argCount);
                 if (result != INTERPRET_OK) {
+                    TR_EXIT(0);
                     return result;
                 }
                 frame = routineCurrentFrame(routine);
@@ -1380,48 +1443,52 @@ InterpretResult run(ObjRoutine* routine) {
             case OP_CLOSURE: {
                 ObjFunction* function = AS_FUNCTION(READ_CONSTANT());
                 ObjClosure* closure = newClosure(function);
-                push(routine, CLOSURE_VAL(closure));
                 for (int i = 0; i < closure->cUpvalueCount; i++) {
                     uint8_t isLocal = READ_BYTE();
                     uint8_t index = READ_BYTE();
-                    if (isLocal) {
-                        closure->upvalues[i] = routineCaptureFrameUpvalue(routine, index);
-                    } else {
-                        closure->upvalues[i] = frame->closure->upvalues[index];
-                    }
+                    routineCaptureUpvalue(routine, closure, i, isLocal, frame, index);
                 }
+                push(routine, CLOSURE_VAL(closure));
+                vm_object_owned(&closure->obj);
                 break;
             }
             case OP_CLOSE_UPVALUE: op_close_upvalues(routine); break;
             case OP_YIELD: {
                 if (routine == &vm.core0) {
                     runtimeError(routine, "Cannot yield from initial routine.");
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 yieldFromRoutine(routine);
+                TR_EXIT(0);
                 return INTERPRET_OK;
             }
             case OP_RETURN: {
                 int remainingFrames = op_return(routine, frame);
                 if (remainingFrames == 0) {
+                    TR_EXIT(0);
                     return INTERPRET_OK;
                 }
                 frame = routineCurrentFrame(routine);
                 break;
             }
-            case OP_CLASS:
-                push(routine, CLASS_VAL(newClass(READ_STRING())));
+            case OP_CLASS: {
+                ObjClass *c = newClass(READ_STRING());
+                push(routine, CLASS_VAL(c));
+                vm_object_owned(&c->obj);
                 break;
+            }
             case OP_INHERIT: {
                 Value superclass = peek(routine, 1);
                 if (!IS_CLASS(superclass)) {
                     runtimeError(routine, "Superclass must be a class.");
-                    return INTERPRET_RUNTIME_ERROR;
+                    TR_EXIT(0);
+                   return INTERPRET_RUNTIME_ERROR;
                 }
 
                 ObjClass* subclass = AS_CLASS(peek(routine, 0));
                 keyValueStoreAddAll(&AS_CLASS(superclass)->methods, &subclass->methods);
-                pop(routine); // Subclass.
+                pop1(routine); // Subclass.
                 break;
             }
             case OP_METHOD:
@@ -1434,6 +1501,7 @@ InterpretResult run(ObjRoutine* routine) {
                 const ObjConcreteYargType* typeObj = newYargTypeFromTypeCode(typeCode);
                 if (typeObj == NULL) {
                     runtimeError(routine, "Unknown type literal.");
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 push(routine, YARGTYPE_VAL(typeObj));
@@ -1442,7 +1510,6 @@ InterpretResult run(ObjRoutine* routine) {
             case OP_TYPE_STRUCT: {
                 uint8_t fieldCount = READ_BYTE();
                 ObjConcreteYargTypeStruct* st = (ObjConcreteYargTypeStruct*) newYargStructType(fieldCount);
-                tempObjRootPush((Obj*)st);
                 for (uint8_t i = 0; i < fieldCount; i++) {
                     // field type can be nil (any) or a concrete Yarg type
                     Value fieldTypeVal = peek(routine, 2);
@@ -1456,6 +1523,8 @@ InterpretResult run(ObjRoutine* routine) {
                     bool fieldExists = structFieldIndex(st, fieldName, &existing_index);
                     if (fieldExists) {
                         runtimeError(routine, "Field already exists in struct.");
+                        vm_object_owned(&st->core.obj);
+                        TR_EXIT(0);
                         return INTERPRET_RUNTIME_ERROR;
                     }
 
@@ -1470,7 +1539,7 @@ InterpretResult run(ObjRoutine* routine) {
                     popN(routine, 3);
                 }
                 push(routine, YARGTYPE_VAL(st));
-                tempRootPop();
+                vm_object_owned(&st->core.obj);
                 break;
             }
             case OP_TYPE_INDEXED_COLLECTION: {
@@ -1480,33 +1549,35 @@ InterpretResult run(ObjRoutine* routine) {
 
                 if (IS_NIL(indexer) || IS_YARGTYPE(indexer)) {
                     ObjConcreteYargTypeMap* mapType = ALLOCATE_OBJ(ObjConcreteYargTypeMap, OBJ_YARGTYPE_MAP);
-                    tempObjRootPush((Obj*)mapType);
                     mapType->core.yt = TypeMap;
                     mapType->key_type = IS_NIL(indexer) ? NULL : AS_YARGTYPE(indexer);
                     mapType->value_type = IS_NIL(peek(routine, 1)) ? NULL : AS_YARGTYPE(peek(routine, 1));
                     if (!isSupportedMapKeyType((ObjConcreteYargType*) mapType)) {
                         runtimeError(routine, "Unsupported map key type.");
-                        tempRootPop();
+                        vm_object_owned(&mapType->core.obj);
+                        TR_EXIT(0);
                         return INTERPRET_RUNTIME_ERROR;
                     }
-                    typeObject = (ObjConcreteYargType*) mapType;
-                    tempRootPop();
+                    typeObject = &mapType->core;
                 } else if (is_positive_integer(indexer)) {
                     size_t cardinality = as_positive_integer(indexer);
                     if (cardinality == 0) {
                         runtimeError(routine, "Array cardinality must be non zero.");
+                        TR_EXIT(0);
                         return INTERPRET_RUNTIME_ERROR;
                     }
                     ObjConcreteYargType* elementType = AS_YARGTYPE(peek(routine, 1));
                     ObjConcreteYargTypeArray* array = (ObjConcreteYargTypeArray*) newYargArrayTypeFromType(elementType, cardinality);
-                    typeObject = (ObjConcreteYargType*) array;
+                    typeObject = &array->core;
                 } else {
                     runtimeError(routine, "Collection must be array or map.");
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
 
                 popN(routine, 2);
                 push(routine, YARGTYPE_VAL(typeObject));
+                vm_object_owned(&typeObject->obj);
                 break;
             }
             case OP_DEREF_PTR: {
@@ -1522,6 +1593,7 @@ InterpretResult run(ObjRoutine* routine) {
                     push(routine, rhs);
                 } else {
                     runtimeError(routine, "Cannot set pointer target to incompatible type.");
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 break;
@@ -1531,24 +1603,29 @@ InterpretResult run(ObjRoutine* routine) {
                 Value type = peek(routine, 1);
                 if (!is_placeable_type(AS_YARGTYPE(type))) {
                     runtimeError(routine, "Cannot place this type.");
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 if (!IS_ADDRESS(location)) {
                     runtimeError(routine, "Value must be an address");
+                    TR_EXIT(0);
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 uintptr_t address = AS_ADDRESS(location);
                 const ObjConcreteYargType* pointerType = newYargPointerType(AS_YARGTYPE(type));
                 push(routine, YARGTYPE_VAL(pointerType));
-
+                vm_object_owned(&pointerType->obj);
                 Value result = createPackedValueContainerAt((void*)address, pointerType);
 
                 popN(routine, 3);
                 push(routine, result);
+                vm_value_owned(&result);
                 break;
             }
         }
+        TR_EXIT(0);
     }
+    TR_EXIT(0);
 
 #undef READ_BYTE
 #undef READ_SHORT
@@ -1562,13 +1639,15 @@ typedef void (*bindBootstrapFunction)(ObjString* script);
 
 static void bindBootstrapCode(const char* name, size_t nameLength, const uint8_t code[], size_t codeLength) {
     vm.bootFunction.fName = copyString(name, (int)nameLength);
+    vm_object_owned(&vm.bootFunction.fName->obj);
 
     for (size_t i = 0; i < codeLength; i++) {
         writeChunk(&vm.bootFunction.chunk, code[i], 0);
     }
 }
 
-static void bindBootstrapScript(const char* name, size_t nameLength, const uint8_t code[], size_t codeLength, ObjString* script, size_t constantIndex) {
+static void bindBootstrapScript(const char* name, size_t nameLength, const uint8_t code[], size_t codeLength,
+                                ObjString* script, size_t constantIndex) {
     bindBootstrapCode(name, nameLength, code, codeLength);
     uint8_t constant = addConstant(&vm.bootFunction.chunk, STRING_VAL(script));
     assert(constant == vm.bootFunction.chunk.code[constantIndex]);
@@ -1609,9 +1688,11 @@ uint8_t xip_bootstrap[] = {
 };
 
 InterpretResult bootstrapVM(Value* bootstrapResult, ObjString* script) {
+    TR_ENTRY;
     ObjClosure* closure = newClosure(&vm.bootFunction);
 
     bindEntryFn(&vm.core0, closure);
+    vm_object_owned(&closure->obj);
     pushEntryElements(&vm.core0);
 
     enterEntryFunction(&vm.core0);
@@ -1622,15 +1703,18 @@ InterpretResult bootstrapVM(Value* bootstrapResult, ObjString* script) {
     } else {
         *bootstrapResult = NIL_VAL;
     }
+    TR_EXIT(0);
     return result;
 }
 
 InterpretResult bootScript(ObjString* filename) {
+    TR_ENTRY;
     bindBootstrapScript("script-boot", 11, bootstrap, sizeof(bootstrap), filename, bootstrap_parameter_offset);
 
     // Yarg scripts do not return values, so the bootstrap result is discarded.
     Value discardedResult;
     InterpretResult runResult = bootstrapVM(&discardedResult, filename);
+    TR_EXIT(0);
     return runResult;
 }
 
@@ -1650,6 +1734,7 @@ InterpretResult bootXIP(void) {
 }
 
 void unaryIntOp(ObjRoutine* routine, int op) {
+    TR_ENTRY;
     assert(op == OP_NEGATE);
     Value i = peek(routine, 0);
     Int *a = AS_INT(i);
@@ -1659,6 +1744,8 @@ void unaryIntOp(ObjRoutine* routine, int op) {
     int_neg(AS_INT(negI));
     pop1(routine);
     push(routine, negI);
+    vm_value_owned(&negI);
+    TR_EXIT(0);
 }
 
 void binaryIntOp(ObjRoutine* routine, char const *c)
@@ -1713,6 +1800,7 @@ void binaryIntOp(ObjRoutine* routine, char const *c)
     }
     popN(routine, 2);
     push(routine, r);
+    vm_value_owned(&r);
 }
 
 void binaryIntBoolOp(ObjRoutine* routine, char const *op)
@@ -1742,3 +1830,4 @@ void binaryIntBoolOp(ObjRoutine* routine, char const *op)
     }
     push(routine, BOOL_VAL(r));
 }
+//

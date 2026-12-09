@@ -14,7 +14,7 @@
 #include "packed_containers.h"
 #include "yargtype.h"
 #include "yargstructtype.h"
-#include "objroutine.h"
+#include "routine.h"
 
 // Our GC implementation needs to reach into the details of every object.
 // This file implements those details for objects that declare their structure
@@ -29,7 +29,6 @@ void markValueCell(ValueCell* cell) {
 }
 
 void markDynamicObjArray(DynamicObjArray* array) {
-    markObject(array->stash);
     for (int i = 0; i < array->objectCount; i++) {
         markObject(array->objects[i]);
     }
@@ -55,12 +54,16 @@ void markFunction(ObjFunction* function) {
     markDynamicValueArray(&function->chunk.constants);
 }
 
+extern void *fff;
 void blackenObject(Obj* object) {
 #ifdef DEBUG_LOG_GC
     PRINTERR("%p blacken ", (void*)object);
     printObj(object);
     PRINTERR("\n");
 #endif
+    if (fff != 0 && object == fff) {
+        fff=fff;
+    }
 
     switch (object->type) {
         case OBJ_BOUND_METHOD: {
@@ -113,7 +116,11 @@ void blackenObject(Obj* object) {
             markObject((Obj*)container->storage);
             break;
         }
-        case OBJ_UNOWNED_PACKEDCONTAINER: break;
+        case OBJ_UNOWNED_PACKEDCONTAINER: {
+            ObjPackedContainer* container = (ObjPackedContainer *)object;
+            markValue(container->destination);
+            break;
+        }
 
         case OBJ_NATIVE: break;
         case OBJ_BUILTIN: break;
@@ -353,6 +360,7 @@ void blackenObject(Obj* object) {
         }
         case OBJ_SCANNER: markScanner((ObjScanner*)object); break;
         case OBJ_PARSER: markParser((ObjParser*)object); break;
+        default: break; // todo - log
     }
 }
 
@@ -398,13 +406,9 @@ void freeObject(Obj* object) {
         }
         case OBJ_NATIVE: break;
         case OBJ_BUILTIN: break;
-        case OBJ_ROUTINE: {
-            ObjRoutine* routine = (ObjRoutine*)object;
-            gc_free(routine->stackSlices);
-            gc_freeDynamicObjArray(&routine->additionalSlicesArray);
-            gc_freeDynamicObjArray(&routine->runtimeErrors);
+        case OBJ_ROUTINE:
+            gc_freeRoutine((ObjRoutine*)object);
             break;
-        }
         case OBJ_STRING: heap_free(((ObjString*)object)->chars); break;
         case OBJ_UPVALUE: break;
         case OBJ_CHANNELCONTAINER: gc_freeChannelObject((ObjChannelContainer*)object); break;
@@ -492,6 +496,7 @@ void freeObject(Obj* object) {
         case OBJ_INT: break;
         case OBJ_SCANNER: break;
         case OBJ_PARSER: gc_freeParser((ObjParser*)object); break;
+        default: break; // todo - log
     }
     heap_free(object);
 }

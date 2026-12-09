@@ -11,13 +11,19 @@
 #include "chunk.h"
 #include "memory.h"
 #include "object.h"
+#include "object_gc.h"
 #include "object_gc_impl.h"
 #include "yargobject.h"
 #include "scanner.h"
 #include "routine.h"
 #include "packed_containers.h"
 #include "yargstructtype.h"
-#include "vm.h"
+#include "vm.h" // only for initstring
+
+typedef struct Compiler Compiler;
+void ccExit(Compiler *c, size_t entry, int ex);
+#define CC_ENTRY size_t _cc_entry_ = current->context->stackTopIndex
+#define CC_EXIT(EX) ccExit(current, _cc_entry_, EX)
 
 static void generateExpr(ObjExpr* expr);
 
@@ -63,10 +69,11 @@ typedef struct ClassCompiler {
 static struct Compiler* current = NULL;
 static ClassCompiler* currentClass = NULL;
 
-static void initCompiler(Compiler* compiler, FunctionType type, ObjString* name, ObjRoutine* context) {
-
+static void initCompiler(Compiler* compiler, FunctionType type, ObjString* name, ObjRoutine* routine) {
+    RS_ENTRY;
+    TR_ENTRY;
     compiler->enclosing = current;
-    compiler->context = context;
+    compiler->context = routine;
     compiler->function = NULL;
     compiler->type = type;
     compiler->recent = NULL;
@@ -80,6 +87,7 @@ static void initCompiler(Compiler* compiler, FunctionType type, ObjString* name,
     current = compiler;
 
     compiler->function = newFunction();
+    vm_object_owned(&compiler->function->obj);
 
     if (type != TYPE_SCRIPT) {
         current->function->fName = name;
@@ -94,6 +102,9 @@ static void initCompiler(Compiler* compiler, FunctionType type, ObjString* name,
     } else {
         local->name = vm.emptyString;
     }
+    vm_object_owned(&local->name->obj);
+    TR_EXIT(0);
+    RS_EXIT(0);
 }
 
 static void errorAt(const char* location, const char* message) {
@@ -121,6 +132,7 @@ static void errorAt(const char* location, const char* message) {
 
     ObjString* errorString = takeString(buffer, (int) bufferLength - 1);
     appendToDynamicObjArray(&current->errors, (Obj*)errorString);
+    vm_object_owned(&errorString->obj);
 }
 
 static void errorAtValue(Value location, const char* message) {
@@ -128,6 +140,7 @@ static void errorAtValue(Value location, const char* message) {
 
     ObjString* locationString = valueAsSourceString(location);
     push(current->context, STRING_VAL(locationString));
+    vm_object_owned(&locationString->obj);
     errorAt(locationString->chars, message);
     pop1(current->context);
 }
@@ -142,15 +155,20 @@ static Chunk* currentChunk() {
 }
 
 static void emitByte(uint8_t byte) {
+    CC_ENTRY;
     writeChunk(currentChunk(), byte, current->recent ? current->recent->line : 1);
+    CC_EXIT(0);
 }
 
 static void emitBytes(uint8_t byte1, uint8_t byte2) {
+    CC_ENTRY;
     emitByte(byte1);
     emitByte(byte2);
+    CC_EXIT(0);
 }
 
 static void emitLoop(int loopStart) {
+    CC_ENTRY;
     emitByte(OP_LOOP);
 
     int offset = currentChunk()->count - loopStart + 2;
@@ -158,28 +176,35 @@ static void emitLoop(int loopStart) {
 
     emitByte((offset >> 8) & 0xff);
     emitByte(offset & 0xff);
+    CC_EXIT(0);
 }
 
 static bool identifiersEqual(ObjString* a, ObjString* b) {
+    CC_ENTRY;
     if (a->length != b->length) return false;
     return memcmp(a->chars, b->chars, a->length) == 0;
+    CC_EXIT(0);
 }
 
 static int resolveLocal(Compiler* compiler, ObjString* name) {
+    CC_ENTRY;
     for (int i = compiler->localCount - 1; i >= 0; i--) {
         Local* local = &compiler->locals[i];
         if (identifiersEqual(name, local->name)) {
             if (local->depth == -1) {
                 errorAt(name->chars, "Can't read local variable in its own initializer.");
             }
+            CC_EXIT(0);
             return i;
         }
     }
 
+    CC_EXIT(0);
     return -1;
 }
 
 static void addLocal(ObjString* name) {
+    CC_ENTRY;
     if (current->localCount == UINT8_COUNT) {
         errorAt(name->chars, "Too many local variables in function.");
         return;
@@ -189,59 +214,74 @@ static void addLocal(ObjString* name) {
     local->name = name;
     local->depth = -1;
     local->isCaptured = false;
+    CC_EXIT(0);
 }
 
 static int addUpvalue(Compiler* compiler, uint8_t index, bool isLocal, ObjString* name) {
+    CC_ENTRY;
     int upvalueCount = compiler->function->upvalueCount;
 
     for (int i = 0; i < upvalueCount; i++) {
         Upvalue* upvalue = &compiler->upvalues[i];
         if (upvalue->index == index && upvalue->isLocal == isLocal) {
+            CC_EXIT(0);
             return i;
         }
     }
 
     if (upvalueCount == UINT8_COUNT) {
         errorAt(name->chars, "Too many closure variables in function.");
+        CC_EXIT(0);
         return 0;
     }
 
     compiler->upvalues[upvalueCount].isLocal = isLocal;
     compiler->upvalues[upvalueCount].index = index;
+    CC_EXIT(0);
     return compiler->function->upvalueCount++;
 }
 
 static int resolveUpvalue(Compiler* compiler, ObjString* name) {
+    CC_ENTRY;
     if (compiler->enclosing == NULL) return -1;
 
     int local = resolveLocal(compiler->enclosing, name);
     if (local != -1) {
         compiler->enclosing->locals[local].isCaptured = true;
-        return addUpvalue(compiler, (uint8_t)local, true, name);
+        int i = addUpvalue(compiler, (uint8_t)local, true, name);
+        CC_EXIT(0);
+        return i;
     }
 
     int upvalue = resolveUpvalue(compiler->enclosing, name);
     if (upvalue != -1) {
-        return addUpvalue(compiler, (uint8_t)upvalue, false, name);
+        int i = addUpvalue(compiler, (uint8_t)upvalue, false, name);
+        CC_EXIT(0);
+        return i;
     }
 
+    CC_EXIT(0);
     return -1;
 }
 
 static uint8_t makeConstant(Value value) {
+    CC_ENTRY;
 
     int constant = addConstant(currentChunk(), value);
     if (constant > UINT8_MAX) {
         errorAtValue(value, "Too many constants in one chunk.");
+        CC_EXIT(0);
         return 0;
     }
 
+    CC_EXIT(0);
     return (uint8_t)constant;
 }
 
 #define UINT24_MAX 16777215
 static void emitImmediateConstant(int32_t);
 static void emitConstant(Value value) {
+    CC_ENTRY;
     if (IS_ADDRESS(value)) {
         emitBytes(OP_CONSTANT, makeConstant(value));
     }
@@ -264,9 +304,11 @@ static void emitConstant(Value value) {
     else {
         assert(!"unsupported type as constant");
     }
+    CC_EXIT(0);
 }
 
 static void emitImmediateConstant(int32_t v) {
+    CC_ENTRY;
     if (v >= -UINT8_MAX && v <= UINT8_MAX) {
         if (v < 0) {
             emitBytes(OP_IMMEDIATE_N8, (uint8_t) (-v));
@@ -290,9 +332,11 @@ static void emitImmediateConstant(int32_t v) {
         }
         emitBytes((uint8_t) ((v / 256) % 256), (uint8_t) (v / 65536));
     }
+    CC_EXIT(0);
 }
 
 static void emitReturn() {
+    CC_ENTRY;
     if (current->type == TYPE_INITIALIZER) {
         emitBytes(OP_GET_LOCAL, 0);
     } else {
@@ -300,16 +344,20 @@ static void emitReturn() {
     }
 
     emitByte(OP_RETURN);
+    CC_EXIT(0);
 }
 
 static int emitJump(uint8_t instruction) {
+    CC_ENTRY;
     emitByte(instruction);
     emitByte(0xff);
     emitByte(0xff);
+    CC_EXIT(0);
     return currentChunk()->count - 2;
 }
 
 static void patchJump(int offset) {
+    CC_ENTRY;
     // -2 to adjust for the bytecode for the jump offset itself.
     int jump = currentChunk()->count - offset - 2;
 
@@ -319,13 +367,18 @@ static void patchJump(int offset) {
 
     currentChunk()->code[offset] = (jump >> 8) & 0xff;
     currentChunk()->code[offset + 1] = jump & 0xff;
+    CC_EXIT(0);
 }
 
 static uint8_t identifierConstant(ObjString* name) {
-    return makeConstant(STRING_VAL(name));
+    CC_ENTRY;
+    uint8_t u = makeConstant(STRING_VAL(name));
+    CC_EXIT(0);
+    return u;
 }
 
 static void declareVariable(ObjString* name) {
+    CC_ENTRY;
     if (current->scopeDepth == 0) return;
 
     for (int i = current->localCount - 1; i >= 0; i--) {
@@ -341,28 +394,35 @@ static void declareVariable(ObjString* name) {
     }
 
     addLocal(name);
+    CC_EXIT(0);
 }
 
 static uint8_t parseVariable(ObjString* name) {
+    CC_ENTRY;
 
     declareVariable(name);
     if (current->scopeDepth > 0) return 0;
 
-    return identifierConstant(name);
+    uint8_t u = identifierConstant(name);
+    CC_EXIT(0);
+    return u;
 }
 
 static void generateStmt(ObjStmt* stmt);
 
 static void generateExprLogicalAnd(ObjExprOperation* bin) {
+    CC_ENTRY;
     int endJump = emitJump(OP_JUMP_IF_FALSE);
 
     emitByte(OP_POP);
     generateExpr(bin->rhs);
 
     patchJump(endJump);
+    CC_EXIT(0);
 }
 
 static void generateExprLogicalOr(ObjExprOperation* bin) {
+    CC_ENTRY;
     int elseJump = emitJump(OP_JUMP_IF_FALSE);
     int endJump = emitJump(OP_JUMP);
 
@@ -371,9 +431,11 @@ static void generateExprLogicalOr(ObjExprOperation* bin) {
 
     generateExpr(bin->rhs);
     patchJump(endJump);
+    CC_EXIT(0);
 }
 
 static void generateExprAssignable(ObjExprOperation* op) {
+    CC_ENTRY;
     generateExpr(op->rhs);
     if (op->operation == EXPR_OP_DEREF_PTR
         && op->assignment == NULL) {
@@ -383,9 +445,11 @@ static void generateExprAssignable(ObjExprOperation* op) {
         generateExpr(op->assignment);
         emitByte(OP_SET_PTR_TARGET);
     }
+    CC_EXIT(0);
 }
 
 static void generateArithOperation(ObjExprOperation* op) {    
+    CC_ENTRY;
     generateExpr(op->rhs);
 
     switch (op->operation) {
@@ -409,23 +473,29 @@ static void generateArithOperation(ObjExprOperation* op) {
         case EXPR_OP_NEGATE: emitByte(OP_NEGATE); return;
         default: return; // unreachable
     }
+    CC_EXIT(0);
 }
 
 static void generateExprOperation(ObjExprOperation* op) {
+    CC_ENTRY;
 
     switch (op->operation) {
-        case EXPR_OP_LOGICAL_AND: generateExprLogicalAnd(op); return;
-        case EXPR_OP_LOGICAL_OR: generateExprLogicalOr(op); return;
-        case EXPR_OP_DEREF_PTR: generateExprAssignable(op); return;
-        default: generateArithOperation(op); return;
+        case EXPR_OP_LOGICAL_AND: generateExprLogicalAnd(op); break;
+        case EXPR_OP_LOGICAL_OR: generateExprLogicalOr(op); break;
+        case EXPR_OP_DEREF_PTR: generateExprAssignable(op); break;
+        default: generateArithOperation(op); break;
     }
+    CC_EXIT(0);
 }
 
 static void generateExprGrouping(ObjExprGrouping* grp) {
+    CC_ENTRY;
     generateExpr(grp->expression);
+    CC_EXIT(0);
 }
 
 static void generateGetNamedVariable(ObjString* name) {
+    CC_ENTRY;
     uint8_t getOp;
     int arg = resolveLocal(current, name);
     if (arg != -1) {
@@ -438,6 +508,7 @@ static void generateGetNamedVariable(ObjString* name) {
     }
     
     emitBytes(getOp, (uint8_t)arg);
+    CC_EXIT(0);
 }
 
 // pass the value at the top of the stack by value, for call sites
@@ -482,7 +553,7 @@ static void generateByValueExpression(ObjExpr* expr, bool byValueExpected) {
 }
 
 static void generateExprNamedVariable(ObjExprNamedVariable* var) {
-
+    CC_ENTRY;
     if (identifiersEqual(vm.thisString, var->name) && currentClass == NULL) {
         errorAt("this", "Can't use 'this' outside of a class.");
         return;
@@ -493,13 +564,16 @@ static void generateExprNamedVariable(ObjExprNamedVariable* var) {
     if (arg != -1) {
         getOp = OP_GET_LOCAL;
         setOp = OP_SET_LOCAL;
+//        printf("L%s %d %s:%s\n", (var->assignment ? "S" : "G"), arg, (current->function->fName ? current->function->fName->chars : ""), var->name->chars);
     } else if ((arg = resolveUpvalue(current, var->name)) != -1) {
         getOp = OP_GET_UPVALUE;
         setOp = OP_SET_UPVALUE;
+//        printf("U%s %d %s:%s\n", (var->assignment ? "S" : "G"), arg, (current->function->fName ? current->function->fName->chars : ""), var->name->chars);
     } else {
         arg = identifierConstant(var->name);
         getOp = OP_GET_GLOBAL;
         setOp = OP_SET_GLOBAL;
+//        printf("G%s %d %s:%s\n", (var->assignment ? "S" : "G"), arg, (current->function->fName ? current->function->fName->chars : ""), var->name->chars);
     }
     
     if (var->assignment) {
@@ -508,9 +582,11 @@ static void generateExprNamedVariable(ObjExprNamedVariable* var) {
     } else {
         emitBytes(getOp, (uint8_t)arg);
     }
+    CC_EXIT(0);
 }
 
 static void generateExprValueLiteral(ObjExprValueLiteral* lit) {
+    CC_ENTRY;
     if (IS_NIL(lit->value)) {
         emitByte(OP_NIL);
     } else if (IS_BOOL(lit->value)) {
@@ -524,20 +600,26 @@ static void generateExprValueLiteral(ObjExprValueLiteral* lit) {
     } else if (IS_INT(lit->value)) {
         emitConstant(lit->value);
     }
+    CC_EXIT(0);
 }
 
 static void generateCallExprs(DynamicObjArray* args, bool byValue) {
+    CC_ENTRY;
     for (int i = 0; i < args->objectCount; i++) {
         generateByValueExpression((ObjExpr*)args->objects[i], byValue);
     } 
+    CC_EXIT(0);
 }
 
 static void generateExprCall(ObjExprCall* call) {
+    CC_ENTRY;
     generateCallExprs(&call->arguments, true);
     emitBytes(OP_CALL, call->arguments.objectCount);
+    CC_EXIT(0);
 }
 
 static BuiltinFn builtinExprToBuiltinFn(ExprBuiltin bfn) {
+    CC_ENTRY;
     switch(bfn) {
         case EXPR_BUILTIN_READ_YARG_SOURCE: return BUILTIN_READ_YARG_SOURCE;
         case EXPR_BUILTIN_READ_XIP_FILE: return BUILTIN_READ_XIP_FILE;
@@ -574,11 +656,13 @@ static BuiltinFn builtinExprToBuiltinFn(ExprBuiltin bfn) {
         case EXPR_BUILTIN_LOAD: return BUILTIN_LOAD;
         default:
             error("Unknown builtin expression.");
+            CC_EXIT(0);
             return 0;
     }
 }
 
 static void generateExprCallBuiltin(ObjExprCallBuiltin* call) {
+    CC_ENTRY;
     switch (call->callee->builtin) {
         case EXPR_BUILTIN_LEN:
             if (call->arguments.objectCount != 1) {
@@ -617,10 +701,12 @@ static void generateExprCallBuiltin(ObjExprCallBuiltin* call) {
             break;
         }
     }
+    CC_EXIT(0);
 }
 
 static void generateExprCollectionInit(ObjExprCollectionInitializer* collection) {
- 
+    CC_ENTRY;
+
     emitByte(OP_NIL);
     if (collection->isMap) {
         emitBytes(OP_TYPE_LITERAL, TYPE_LITERAL_STRING);
@@ -643,14 +729,17 @@ static void generateExprCollectionInit(ObjExprCollectionInitializer* collection)
             ObjExpr* element = (ObjExpr*)newExprNumberFromCint(current->context, i);
             push(current->context, IMPL_OBJ_VAL((Obj*)element));
             generateExpr(element);
+            vm_object_owned(&element->obj);
             generateExpr((ObjExpr*)item_or_pair);
             emitByte(OP_SET_ELEMENT);
             pop1(current->context);
         }
     }
+    CC_EXIT(0);
 }
 
 static void generateExprCollectionElement(ObjExprCollectionElement* collection) {
+    CC_ENTRY;
 
     generateExpr(collection->element);
 
@@ -660,15 +749,19 @@ static void generateExprCollectionElement(ObjExprCollectionElement* collection) 
     } else {
         emitByte(OP_ELEMENT);
     }
+    CC_EXIT(0);
 }
 
 static void generateExprBuiltin(ObjExprBuiltin* fn) {
+    CC_ENTRY;
     if (!fn->calledImmediately) {
         emitBytes(OP_GET_BUILTIN, builtinExprToBuiltinFn(fn->builtin));
     }
+    CC_EXIT(0);
 }
 
 static void generateExprDot(ObjExprDot* dot) {
+    CC_ENTRY;
     uint8_t name = identifierConstant(dot->name);
 
     if (dot->offset) {
@@ -684,9 +777,11 @@ static void generateExprDot(ObjExprDot* dot) {
     } else {
         emitBytes(OP_GET_PROPERTY, name);
     }
+    CC_EXIT(0);
 }
 
 static void generateExprSuper(ObjExprSuper* super) {
+    CC_ENTRY;
     if (currentClass == NULL) {
         errorAt("super", "Can't use 'super' outside of a class.");
     } else if (!currentClass->hasSuperclass) {
@@ -704,9 +799,12 @@ static void generateExprSuper(ObjExprSuper* super) {
         generateGetNamedVariable(vm.superString);
         emitBytes(OP_GET_SUPER, name);
     }
+
+    CC_EXIT(0);
 }
 
 static void generateExprType(ObjExprTypeLiteral* type) {
+    CC_ENTRY;
     switch (type->type) {
         case EXPR_TYPE_LITERAL_BOOL: emitBytes(OP_TYPE_LITERAL, TYPE_LITERAL_BOOL); return;
         case EXPR_TYPE_LITERAL_INT8: emitBytes(OP_TYPE_LITERAL, TYPE_LITERAL_INT8); return;
@@ -725,6 +823,7 @@ static void generateExprType(ObjExprTypeLiteral* type) {
 }
 
 static void generateExprTypeStruct(ObjExprTypeStruct* struct_) {
+    CC_ENTRY;
     for (int i = struct_->fieldsByIndex.count - 1; i >= 0; i--) {
         Value field = struct_->fieldsByIndex.values[i];
         generateStmt((ObjStmt*)AS_OBJ(field));
@@ -737,6 +836,7 @@ static void generateExprTypeStruct(ObjExprTypeStruct* struct_) {
 }
 
 static void generateExprTypeIndexedCollection(ObjExprTypeIndexedCollection* collectionType) {
+    CC_ENTRY;
     if (!collectionType->indexing) {
         error("Indexed collection type must have an indexing expression.");
     }
@@ -745,7 +845,8 @@ static void generateExprTypeIndexedCollection(ObjExprTypeIndexedCollection* coll
 }
 
 static void generateExprElt(ObjExpr* expr) {
-    
+    CC_ENTRY;
+
     switch (expr->obj.type) {
         case OBJ_EXPR_OPERATION: {
             ObjExprOperation* op = (ObjExprOperation*)expr;
@@ -820,9 +921,11 @@ static void generateExprElt(ObjExpr* expr) {
         default:
             return; // unexpected
     }
+    CC_EXIT(0);
 }
 
 static void generateExpr(ObjExpr* expr) {
+    CC_ENTRY;
 
     while (expr != NULL) {
         generateExprElt(expr);
@@ -831,11 +934,13 @@ static void generateExpr(ObjExpr* expr) {
 }
 
 static void markInitialized() {
+    CC_ENTRY;
     if (current->scopeDepth == 0) return;
     current->locals[current->localCount - 1].depth = current->scopeDepth;
 }
 
 static void defineVariable(uint8_t global) {
+    CC_ENTRY;
     if (current->scopeDepth > 0) {
         markInitialized();
         return;
@@ -845,6 +950,7 @@ static void defineVariable(uint8_t global) {
 }
 
 static void generateStmtPoke(ObjStmtPoke* stmt) {
+    CC_ENTRY;
     generateExpr(stmt->assignment);
     generateExpr(stmt->location);
     if (stmt->offset) {
@@ -855,6 +961,7 @@ static void generateStmtPoke(ObjStmtPoke* stmt) {
 }
 
 static void generateVarDeclaration(ObjStmtVarDeclaration* decl) {
+    CC_ENTRY;
     uint8_t global = parseVariable(decl->name);
 
     if (decl->type == NULL && decl->initialiser == NULL) {
@@ -875,6 +982,7 @@ static void generateVarDeclaration(ObjStmtVarDeclaration* decl) {
 }
 
 static void generatePlaceDeclaration(ObjStmtPlaceDeclaration* decl) {
+    CC_ENTRY;
 
     for (int i = 0; i < decl->aliases.objectCount; i++) {
         ObjPlaceAlias* alias = (ObjPlaceAlias*) decl->aliases.objects[i];
@@ -890,10 +998,12 @@ static void generatePlaceDeclaration(ObjStmtPlaceDeclaration* decl) {
 }
 
 static void beginScope() {
+    CC_ENTRY;
     current->scopeDepth++;
 }
 
 static void endScope() {
+    CC_ENTRY;
     current->scopeDepth--;
 
     while (current->localCount > 0 &&
@@ -911,12 +1021,14 @@ static void generate(ObjStmt* stmt);
 static ObjFunction* endCompiler();
 
 static void generateStmtBlock(ObjStmtBlock* block) {
+    CC_ENTRY;
     beginScope();
     generate(block->statements);
     endScope();
 }
 
 static void generateStmtIf(ObjStmtIf* ctrl) {
+    CC_ENTRY;
     generateExpr(ctrl->test);
     int thenJump = emitJump(OP_JUMP_IF_FALSE);
     emitByte(OP_POP);
@@ -933,6 +1045,7 @@ static void generateStmtIf(ObjStmtIf* ctrl) {
 }
 
 static void generateFunction(FunctionType type, ObjStmtFunDeclaration* decl) {
+    CC_ENTRY;
     Compiler compiler;
     assert(current->context != NULL);
     initCompiler(&compiler, type, decl->name, current->context);
@@ -958,6 +1071,7 @@ static void generateFunction(FunctionType type, ObjStmtFunDeclaration* decl) {
 }
 
 static void generateStmtFunDeclaration(ObjStmtFunDeclaration* decl) {
+    CC_ENTRY;
 
     uint8_t global = parseVariable(decl->name);
     markInitialized();
@@ -968,6 +1082,7 @@ static void generateStmtFunDeclaration(ObjStmtFunDeclaration* decl) {
 }
 
 static void generateStmtWhile(ObjStmtWhile* loop) {
+    CC_ENTRY;
     int loopStart = currentChunk()->count;
     generateExpr(loop->test);
 
@@ -981,6 +1096,7 @@ static void generateStmtWhile(ObjStmtWhile* loop) {
 }
 
 static void generateStmtYield(ObjStmtExpression* stmt) {
+    CC_ENTRY;
     if (current->type == TYPE_SCRIPT) {
         errorAt("yield", "Can't yield from top-level code.");
     }
@@ -998,6 +1114,7 @@ static void generateStmtYield(ObjStmtExpression* stmt) {
 }
 
 static void generateStmtReturn(ObjStmtExpression* stmt) {
+    CC_ENTRY;
     if (current->type == TYPE_SCRIPT) {
         errorAt("return", "Can't return from top-level code.");
     }
@@ -1015,6 +1132,7 @@ static void generateStmtReturn(ObjStmtExpression* stmt) {
 }
 
 static void generateStmtFor(ObjStmtFor* loop) {
+    CC_ENTRY;
     beginScope();
     if (loop->initializer) {
         generate(loop->initializer);
@@ -1055,6 +1173,7 @@ static void generateStmtFor(ObjStmtFor* loop) {
 }
 
 static void generateStmtMethodDeclaration(ObjStmtFunDeclaration* method) {
+    CC_ENTRY;
     uint8_t constant = identifierConstant(method->name);
 
     FunctionType type = TYPE_METHOD;
@@ -1065,9 +1184,11 @@ static void generateStmtMethodDeclaration(ObjStmtFunDeclaration* method) {
     generateFunction(type, method);
 
     emitBytes(OP_METHOD, constant);
+    CC_EXIT(0);
 }
 
 static void generateStmtClassDeclaration(ObjStmtClassDeclaration* decl) {
+    CC_ENTRY;
     uint8_t nameConstant = identifierConstant(decl->name);
     declareVariable(decl->name);
 
@@ -1103,15 +1224,19 @@ static void generateStmtClassDeclaration(ObjStmtClassDeclaration* decl) {
     }
 
     currentClass = currentClass->enclosing;    
+    CC_EXIT(0);
 }
 
 static void generateStmtFieldDeclaration(ObjStmtFieldDeclaration* stmt) {
+    CC_ENTRY;
     generateExpr(stmt->type);
     generateExpr(stmt->offset);
     emitBytes(OP_CONSTANT, makeConstant(STRING_VAL(stmt->name)));
 }
 
 static void generateStmt(ObjStmt* stmt) {
+    CC_ENTRY;
+    TR_ENTRY;
 #ifndef COMPILE_EXCLUDE_LINE_NUMBERS
     if (current->function->chunk.numLines == 0 ||
         current->function->chunk.lines[current->function->chunk.numLines - 1].line != stmt->line) {
@@ -1129,65 +1254,101 @@ static void generateStmt(ObjStmt* stmt) {
         case OBJ_STMT_EXPRESSION:
             generateExpr(((ObjStmtExpression*)stmt)->expression);
             emitByte(OP_POP);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_PRINT:
             generateExpr(((ObjStmtExpression*)stmt)->expression);
             emitByte(OP_PRINT);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_ERROR:
             generateExpr(((ObjStmtExpression*)stmt)->expression);
             emitByte(OP_ERROR);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_POKE:
             generateStmtPoke((ObjStmtPoke*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_VARDECLARATION:
             generateVarDeclaration((ObjStmtVarDeclaration*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_PLACEDECLARATION:
             generatePlaceDeclaration((ObjStmtPlaceDeclaration*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_BLOCK:
             generateStmtBlock((ObjStmtBlock*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_IF:
             generateStmtIf((ObjStmtIf*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_FUNDECLARATION:
             generateStmtFunDeclaration((ObjStmtFunDeclaration*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_WHILE:
             generateStmtWhile((ObjStmtWhile*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_YIELD:
             generateStmtYield((ObjStmtExpression*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_RETURN:
             generateStmtReturn((ObjStmtExpression*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_FOR:
             generateStmtFor((ObjStmtFor*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_CLASSDECLARATION:
             generateStmtClassDeclaration((ObjStmtClassDeclaration*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_FIELDDECLARATION:
             generateStmtFieldDeclaration((ObjStmtFieldDeclaration*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         default:
-            return; // Unexpected
+            break; // Unexpected
     }
+    TR_EXIT(0);
+    CC_EXIT(0);
 }
 
 static void generate(ObjStmt* stmt) {
-
+    CC_ENTRY;
+    TR_ENTRY;
     while (stmt != NULL) {
         generateStmt(stmt);
         stmt = stmt->nextStmt;
     }
+    TR_EXIT(0);
+    CC_EXIT(0);
 }
 
 static ObjFunction* endCompiler() {
+    CC_ENTRY;
     emitReturn();
 
     current->context = NULL;
@@ -1206,34 +1367,39 @@ static ObjFunction* endCompiler() {
 }
 
 Value compile(ObjRoutine* routine) {
+    RS_ENTRY;
+    TR_ENTRY;
     Value source = peek(routine, 0);
-
     ObjScanner* scanner = newScanner(AS_STRING(source));
     push(routine, IMPL_OBJ_VAL((Obj*)scanner));
+    vm_object_owned((Obj *)scanner);
 
     ObjAst* ast = newObjAst();
     push(routine, IMPL_OBJ_VAL((Obj*)ast));
+    vm_object_owned(&ast->obj);
 
     ObjParser* parser = newParser(routine, ast, scanner);
     push(routine, IMPL_OBJ_VAL((Obj*)parser));
+    vm_object_owned((Obj *)parser);
 
-    struct Compiler compiler;
+    Compiler compiler;
     initCompiler(&compiler, TYPE_SCRIPT, NULL, routine);
 
     Value parseErrors = parse(routine);
-    push(routine, parseErrors);
     if (IS_NIL(parseErrors)) {
         generate(ast->statements);
     }
 
     Value errors = duplicateAsValueArray(&compiler.errors);
     push(routine, errors);
-    
+    vm_value_owned(&errors);
+
     ObjFunction* function = endCompiler();
     push(routine, FUNCTION_VAL(function));
 
     Value result = allocValueStructPair("errors", "result");
     push(routine, result);
+    vm_value_owned(&result);
 
     if (!IS_NIL(parseErrors)) {
         setStructField(result, 0, parseErrors);
@@ -1246,7 +1412,10 @@ Value compile(ObjRoutine* routine) {
         setStructField(result, 1, FUNCTION_VAL(function));
     }
 
-    popN(routine, 7);
+    popNBehindTop(routine, 5); // function, errors, parser, ast, scanner
+
+    TR_EXIT(0);
+    RS_EXIT(1);
     return result;
 }
 
@@ -1263,5 +1432,11 @@ void markCompilerRoots() {
         }
 
         compiler = compiler->enclosing;
+    }
+}
+
+void ccExit(Compiler *c, size_t entry, int ex) {
+    if (c->context->stackTopIndex != entry + ex) {
+        entry=entry;
     }
 }
