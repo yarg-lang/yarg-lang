@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <assert.h>
 
 #include "common.h"
 #include "object_gc_impl.h"
@@ -12,6 +13,8 @@
 #include "yargobject.h"
 #include "routine.h"
 #include "packed_containers.h"
+
+#include <unistd.h>
 
 typedef struct ObjSyncGroup {
     Obj obj;
