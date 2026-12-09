@@ -100,10 +100,10 @@ bool isAddressValue(Value val) {
     }
 }
 
-static ObjString* allocateString(char* chars, int length) {
+static ObjString* allocateString(char const *chars, int length) {
     ObjString *string = ALLOCATE_OBJ(ObjString, OBJ_STRING);
     string->length = length;
-    string->chars = chars;
+    string->chars = (char *)chars;
     string = stringStoreStore(&vm.stringStore, string);
     return string;
 }
