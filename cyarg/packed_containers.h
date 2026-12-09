@@ -60,6 +60,7 @@ typedef struct ObjPackedStorage ObjPackedStorage;
 typedef struct ObjPackedContainer {
     Obj obj;
     void* loc;
+    Value destination;
 } ObjPackedContainer;
 
 typedef struct ObjOwningPackedContainer {
