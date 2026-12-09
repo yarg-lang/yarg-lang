@@ -462,10 +462,10 @@ static ObjExpr* literal(ObjParser* parser, bool canAssign) {
     WN_ENTRY;
     ObjExpr* e;
     switch (parser->previous.type) {
-        case TOKEN_FALSE: e = (ObjExpr*) newExprValueLiteral(BOOL_VAL(false));
-        case TOKEN_NIL: e = newExprValueNil();
-        case TOKEN_TRUE: e = (ObjExpr*) newExprValueLiteral(BOOL_VAL(true));
-        default: e = NULL; // Unreachable.
+        case TOKEN_FALSE: e = (ObjExpr*) newExprValueLiteral(BOOL_VAL(false)); break;
+        case TOKEN_NIL: e = newExprValueNil(); break;
+        case TOKEN_TRUE: e = (ObjExpr*) newExprValueLiteral(BOOL_VAL(true)); break;
+        default: e = NULL; break; // Unreachable.
     }
     pushWorkingNode(parser, &e->obj);
     vm_object_owned(&e->obj);
