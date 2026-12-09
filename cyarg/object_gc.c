@@ -111,6 +111,7 @@ void gc_objects(size_t newSize) {
     }
 }
 
+extern void *fff;
 void markObject(Obj* object) {
     if (object == NULL) return;
     if (object->isMarked) return;

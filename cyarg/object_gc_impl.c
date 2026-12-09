@@ -55,12 +55,16 @@ void markFunction(ObjFunction* function) {
     markDynamicValueArray(&function->chunk.constants);
 }
 
+extern void *fff;
 void blackenObject(Obj* object) {
 #ifdef DEBUG_LOG_GC
     PRINTERR("%p blacken ", (void*)object);
     printObj(object);
     PRINTERR("\n");
 #endif
+    if (fff != 0 && object == fff) {
+        fff=fff;
+    }
 
     switch (object->type) {
         case OBJ_BOUND_METHOD: {
