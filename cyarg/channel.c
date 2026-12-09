@@ -76,19 +76,19 @@ void gc_freeChannelObject(ObjChannelContainer* channel) {
     gc_free(channel->buffer);
 }
 
-size_t readCursor(const ObjChannelContainer* channel) {
-    size_t count = channel->occupied;
-    size_t size = channel->bufferSize;
-    size_t cursor = (channel->writeCursor + size - count) % size;
-    return cursor;
-}
-
 static void channelMutexEnter(ObjChannelContainer* channel) {
     vm_mutex_enter_blocking(channel->lock_access);
 }
 
 static void channelMutexLeave(ObjChannelContainer* channel) {
     vm_mutex_exit(channel->lock_access);
+}
+
+size_t readCursor(const ObjChannelContainer* channel) {
+    size_t count = channel->occupied;
+    size_t size = channel->bufferSize;
+    size_t cursor = (channel->writeCursor + size - count) % size;
+    return cursor;
 }
 
 void markChannel(ObjChannelContainer* channel) {
