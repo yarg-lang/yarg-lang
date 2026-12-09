@@ -33,8 +33,7 @@ include(cyarg_pico_sdk_setup.cmake)
 # The PICO SDK will also need CXX & ASM toolchains to assemble the firmware image
 project(cyarg VERSION 0.1.0 LANGUAGES C CXX ASM)
 elseif (CYARG_SDK STREQUAL "GENERIC_POSIX_C")
-project(cyarg VERSION 0.1.0 LANGUAGES C CXX)
-add_executable(testss)
+project(cyarg VERSION 0.1.0 LANGUAGES C)
 endif()
 
 add_executable(cyarg)

@@ -1,17 +1,7 @@
 # Add the math library for the definition of pow()
 target_link_libraries(cyarg m)
 
-target_sources(testss
-    PRIVATE
-        testss.cpp
-        stringstore.h
-        stringstore.c
-        value_cell.h
-        yargobject.h
-        )
-target_compile_definitions(testss PRIVATE CYARG_PTHREADS_SYNC)
-
-install(TARGETS cyarg testss DESTINATION bin)
+install(TARGETS cyarg DESTINATION bin)
 
 enable_testing()
 set(TEST_CYARG_SOURCES ${CMAKE_SOURCE_DIR}/../test/cyarg)
