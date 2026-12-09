@@ -87,7 +87,9 @@ ObjString* mapToString(const ObjMap* map) {
     ObjString* typeStr = valueToString(YARGTYPE_VAL(map->type));
     char buffer[64];
     snprintf(buffer, sizeof(buffer), "<map (%d) %s >", keyValueStoreCount(&map->entries), typeStr->chars);
-    return copyString(buffer, (int)strlen(buffer));
+    vm_object_owned(&typeStr->obj);
+    ObjString *s = copyString(buffer, (int)strlen(buffer));
+    return s;
 }
 
 bool isAddressValue(Value val) {
@@ -109,12 +111,14 @@ static ObjString* allocateString(char const *chars, int length) {
 }
 
 ObjString* takeString(char* chars, int length) {
+    TR_ENTRY;
     ObjString *s = stringStoreGet(&vm.stringStore, chars, length);
     if (s == NULL) {
         s = allocateString(chars, length);
     } else {
         vm_free(chars);
     }
+    TR_EXITR(0, 1);
     return s;
 }
 
@@ -153,7 +157,6 @@ ObjString* copyString(const char* chars, int length) {
         s->chars = heapChars;
         s->hash = hash;
 
-        tempRootPush(STRING_VAL(s));
         tableSet(&vm.stringStore, s, NIL_VAL);
         tempRootPop();
     }

@@ -133,6 +133,7 @@ int main(int argc, const char* argv[]) {
     vmHost.exitCode = EX_OK;
     if (libPath) {
         vm.libraryPath = copyString(libPath, (int)strlen(libPath));
+        vm_object_owned(&vm.libraryPath->obj);
     }
     
     int returnCode = EX_OK;

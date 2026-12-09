@@ -18,7 +18,7 @@
 #include "sync_group.h"
 
 // configuration
-#define TEMP_ROOTS_MAX 8
+#define TEMP_ROOTS_MAX 16
 #define FIRST_GC_AT 50 * 1024
 #define ALWAYS_GC_ABOVE 100 * 1024
 #define GC_HEAP_GROW_FACTOR 2
@@ -26,22 +26,21 @@
 typedef struct objects {
     vm_mutex* mutex;
 
-    Value tempRoots[TEMP_ROOTS_MAX];
-    Value* tempRootsTop;
-
     size_t nextGC;
     Obj* objects;
+
+    int numUnowned;
+
     int grayCount;
     int grayCapacity;
     Obj** grayStack;
 } objects;
 
-objects vm_objects;
+objects vm_objects; 
 
 void vm_objects_init(vm_mutex* mutex) {
     memset(&vm_objects, 0, sizeof(vm_objects));
     vm_objects.mutex = mutex;
-    vm_objects.tempRootsTop = &vm_objects.tempRoots[0];
     vm_objects.nextGC = FIRST_GC_AT;
 }
 
@@ -59,40 +58,52 @@ void vm_objects_free() {
     assert(heap_bytes_allocated() == 0);
 }
 
-void tempRootPush(Value value) {
-
-    vm_mutex_enter_blocking(vm_objects.mutex);
-
-    *vm_objects.tempRootsTop = value;
-    vm_objects.tempRootsTop++;
-
-    if (vm_objects.tempRootsTop - &vm_objects.tempRoots[0] >= TEMP_ROOTS_MAX) {
-        fatalVMError("Allocation Stash Max Exeeded.");
-    }
-
-    vm_mutex_exit(vm_objects.mutex);
-}
-
-void tempObjRootPush(Obj* object) {
-
-    tempRootPush(IMPL_OBJ_VAL(object));
-}
-
-Value tempRootPop() {
-    vm_mutex_enter_blocking(vm_objects.mutex);
-    vm_objects.tempRootsTop--;
-    Value result = *vm_objects.tempRootsTop;
-    vm_mutex_exit(vm_objects.mutex);
-    return result;
-}
-
 void gc_register_object(Obj* object) {
     vm_mutex_enter_blocking(vm_objects.mutex);
 
     object->next = vm_objects.objects;
     vm_objects.objects = object;
-    
+
+    object->isOwned = true;
+
     vm_mutex_exit(vm_objects.mutex);
+}
+
+void gc_register_unowned_object(Obj *object) {
+    vm_mutex_enter_blocking(vm_objects.mutex);
+
+    object->next = vm_objects.objects;
+    vm_objects.objects = object;
+    vm_objects.numUnowned++;
+
+    vm_mutex_exit(vm_objects.mutex);
+}
+
+void gc_own_object(Obj const *object) {
+    if (object == 0 || object->isOwned) return;
+
+    vm_mutex_enter_blocking(vm_objects.mutex);
+
+    vm_objects.numUnowned--;
+    ((Obj *)object)->isOwned = true;
+
+    vm_mutex_exit(vm_objects.mutex);
+}
+
+void gc_disown_object(Obj const* object) {
+    if (object == 0 || !object->isOwned) return;
+
+    vm_objects.numUnowned++;
+    ((Obj *)object)->isOwned = false;
+}
+
+size_t gcUnownedCount(void) {
+    size_t c = 0;
+    vm_mutex_enter_blocking(vm_objects.mutex);
+    assert(vm_objects.numUnowned >= 0);
+    c = (size_t)vm_objects.numUnowned;
+    vm_mutex_exit(vm_objects.mutex);
+    return c;
 }
 
 void pinObj(Obj* object) {
@@ -103,16 +114,18 @@ void gc_objects(size_t newSize) {
     size_t before = heap_bytes_allocated();
 #ifdef DEBUG_STRESS_GC
     collectGarbage();
-#endif
-
-    before += newSize;
-    if (before > vm_objects.nextGC) {
+#else
+    if (before + newSize > vm_objects.nextGC) {
         collectGarbage();
     }
+#endif
+    size_t after = heap_bytes_allocated();
+    (void)before;(void)after;
 }
 
 extern void *fff;
 void markObject(Obj* object) {
+    assert(((uintptr_t) object & 7) == 0);
     if (object == NULL) return;
     if (object->isMarked) return;
 
@@ -149,10 +162,14 @@ void gc_free(void* ptr) {
 }
 
 static void markRoots() {
-    for (Value* slot = vm_objects.tempRoots; slot < vm_objects.tempRootsTop; slot++) {
-        markValue(*slot);
+    // ensure partially constructed objects are not deleted
+    // todo - log anything after N (e.g. 8) in the list as the allocator may not have passed ownership to GC
+    Obj *i = vm_objects.objects;
+    while (i != 0) {
+        if (!i->isOwned) markObject(i);
+        i = i->next;
     }
-    
+
     markVMRoots();
     markCompilerRoots();
 }
@@ -160,6 +177,7 @@ static void markRoots() {
 static void traceReferences() {
     while (vm_objects.grayCount > 0) {
         Obj* object = vm_objects.grayStack[--vm_objects.grayCount];
+        assert(((uintptr_t) object & 7) == 0);
         blackenObject(object);
     }
 }
@@ -217,16 +235,17 @@ static void collectGarbage() {
 
 }
 
-void printObjects() {
+void printObjects() { // todo - not much use as fprintObj() needs vm_objects.mutex
+    vm_mutex_enter_blocking(vm_objects.mutex);
     PRINTERR("=== Objects ===\n");
     Obj* object = vm_objects.objects;
     size_t count = 0;
     while (object != NULL) {
-        PRINTERR("%p ", (void*)object);
+        PRINTERR("%p ", object);
         fprintObj(stderr, object);
         PRINTERR("\n");
         object = object->next;
         count++;
     }
-    PRINTERR("=== End Objects (%zu) ===\n", count);
+    PRINTERR("=== End Objects (%zu, %d) ===\n", count, vm_objects.numUnowned);
 }

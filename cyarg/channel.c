@@ -1,13 +1,5 @@
 #include "channel.h"
 
-#include <stdio.h>
-#ifdef CYARG_PTHREADS_SYNC
-#include <semaphore.h>
-#include <fcntl.h>   // for O_CREAT
-#include <sys/stat.h> // for S_IRUSR and S_IWUSR
-#endif
-#include <string.h>
-
 #include "common.h"
 #include "object.h"
 #include "object_gc_impl.h"
@@ -16,6 +8,16 @@
 #include "yargtype.h"
 #include "sync_group.h"
 #include "vm_mutex.h"
+
+#include <assert.h>
+#include <stdio.h>
+#ifdef CYARG_PTHREADS_SYNC
+#include <semaphore.h>
+#include <errno.h>
+#include <fcntl.h>   // for O_CREAT
+#include <sys/stat.h> // for S_IRUSR and S_IWUSR
+#endif
+#include <string.h>
 
 typedef struct ObjChannelContainer {
     Obj obj;
@@ -33,8 +35,11 @@ typedef struct ObjChannelContainer {
 } ObjChannelContainer;
 
 ObjChannelContainer* newChannel(ObjRoutine* routine, size_t capacity) {
+    RS_ENTRY;
+    TR_ENTRY;
     ObjChannelContainer* channel = ALLOCATE_OBJ(ObjChannelContainer, OBJ_CHANNELCONTAINER);
     push(routine, IMPL_OBJ_VAL(channel));
+    vm_object_owned(&channel->obj);
     channel->overflow = false;
 
     channel->buffer = ALLOCATE(Value, capacity);
@@ -46,21 +51,26 @@ ObjChannelContainer* newChannel(ObjRoutine* routine, size_t capacity) {
     vm_mutex_init(&channel->lock);
     channel->lock_access = &channel->lock;
 #ifdef CYARG_PTHREADS_SYNC
-    channel->access = sem_open("/semaphore", O_CREAT, S_IRUSR | S_IWUSR, 0);
+    char name[24];
+    snprintf(name, 24, "/yarg%p", channel);
+    channel->access = sem_open(name, O_CREAT, S_IRUSR | S_IWUSR, 0);
     if (channel->access == SEM_FAILED) {
-        pop1(routine);
         runtimeError(routine, "Semaphore open failed.");
+        TR_EXIT(0);
+        RS_EXIT(0);
         return NULL;
     }
+    assert(sem_trywait(channel->access) == -1 && errno == EAGAIN);
 #endif
-    pop1(routine);
+    TR_EXIT(0);
+    RS_EXIT(1);
     return channel;
 }
 
 void gc_freeChannelObject(ObjChannelContainer* channel) {
     vm_mutex_deinit(&channel->lock);
 #ifdef CYARG_PTHREADS_SYNC    
-    sem_close(channel->access);
+    assert(sem_close(channel->access) == 0);
 #endif
 
     gc_free(channel->buffer);
@@ -80,14 +90,16 @@ static void channelMutexEnter(ObjChannelContainer* channel) {
 static void channelMutexLeave(ObjChannelContainer* channel) {
     vm_mutex_exit(channel->lock_access);
 }
- 
+
 void markChannel(ObjChannelContainer* channel) {
     if (channel->buffer != 0) {
+        channelMutexEnter((ObjChannelContainer*)channel);
         size_t cursor = readCursor(channel);
         for (int i = 0; i < channel->occupied; i++) {
             markValue(channel->buffer[cursor]);
             cursor = (cursor + 1) % channel->bufferSize;
         }
+        channelMutexLeave((ObjChannelContainer*)channel);
     }
 }
 
@@ -99,6 +111,7 @@ ObjString* channelToString(const ObjChannelContainer* channel) {
     for (int i = 0; i < channel->occupied; i++) {
         ObjString* valueStr = valueToString(channel->buffer[cursor]);
         snprintf(buffer + string_cursor, sizeof(buffer) - string_cursor, "%s", valueStr->chars);
+        vm_object_owned(&valueStr->obj);
         string_cursor = strlen(buffer);
         if (i < channel->occupied - 1) {
             snprintf(buffer + string_cursor, sizeof(buffer) - string_cursor, ", ");
@@ -126,7 +139,7 @@ void sendChannel(ObjChannelContainer* channel, Value data) {
     channelMutexLeave(channel);
 
 #ifdef CYARG_PTHREADS_SYNC
-    sem_post(channel->access);
+    assert(sem_post(channel->access) == 0);
 #endif
 }
 
@@ -136,6 +149,7 @@ Value collectFromChannel(ObjChannelContainer* channel) {
     channelMutexEnter(channel);
     size_t cursor = readCursor(channel);
     result = channel->buffer[cursor];
+    assert(channel->occupied > 0);
     channel->occupied--;
     channel->overflow = false;
     channelMutexLeave(channel);
@@ -151,7 +165,7 @@ Value receiveChannel(ObjChannelContainer* channel) {
         tight_loop_contents();
     }
 #elif defined(CYARG_PTHREADS_SYNC)
-    sem_wait(channel->access);
+    assert(sem_wait(channel->access) == 0);
 #else
 #error "No channel synchronization implementation for this build."
 #endif
@@ -174,7 +188,7 @@ bool shareChannel(ObjChannelContainer* channel, Value data) {
 
 #ifdef CYARG_PTHREADS_SYNC
     if (!result) {
-        sem_post(channel->access);
+        assert(sem_post(channel->access) == 0);
     }
 #endif
 
@@ -185,7 +199,9 @@ Value peekChannel(ObjChannelContainer* channel) {
     Value result = NIL_VAL;
 
     if (channel->occupied > 0) {
+        channelMutexEnter((ObjChannelContainer*)channel);
         result = channel->buffer[readCursor(channel)];
+        channelMutexLeave((ObjChannelContainer*)channel);
     }
 
     return result;
