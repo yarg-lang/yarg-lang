@@ -183,6 +183,7 @@ if (CYARG_FEATURE_TRACKING STREQUAL "TRUE")
 add_compile_definitions(DEBUG_ROUTINE_STACK)
 add_compile_definitions(DEBUG_PARSER_STACK)
 add_compile_definitions(DEBUG_GC_TEMP_TRACKING)
+add_compile_definitions(DEBUG_GC_TEMP_TRACKING)
 endif()
 
 if (CYARG_FEATURE_DEBUG_LOG_GC STREQUAL "TRUE")
