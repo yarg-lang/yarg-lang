@@ -209,22 +209,27 @@ void initVMRuntime(void) {
 }
 
 void freeVM(void) {
-    keyValueStoreFree(&vm.globals);
-#if defined CYARG_ORDERED_STRING_TREE
-    stringStoreInit(&vm.stringStore); // nothing allocated in the string store
-#else
-    freeTable(&vm.stringStore);
+#ifdef CYARG_FEATURE_TEST_SYSTEM
+    ts_end_session();
 #endif
+
+    vm.core1 = NULL;
     freeRoutine(&vm.core0);
     freeFunction(&vm.bootFunction);
-    vm.core1 = NULL;
+
+    keyValueStoreFree(&vm.globals);
+
     vm.initString = NULL;
     vm.thisString = NULL;
     vm.superString = NULL;
     vm.emptyString = NULL;
+
     vm.libraryPath = NULL;
-#ifdef CYARG_FEATURE_TEST_SYSTEM
-    ts_end_session();
+
+#if defined CYARG_ORDERED_STRING_TREE
+    stringStoreFree(&vm.stringStore);
+#else
+    freeTable(&vm.stringStore);
 #endif
     vm_objects_free();
 }
