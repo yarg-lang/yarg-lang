@@ -19,6 +19,9 @@ cmake --build build/host-interactive-debug || BUILD_ERROR=1
 
 cmake --preset host-malloc || BUILD_ERROR=1
 cmake --build build/host-malloc || BUILD_ERROR=1
+
+cmake --preset host-tracked || BUILD_ERROR=1
+cmake --build build/host-tracked || BUILD_ERROR=1
 popd
 
 exit $BUILD_ERROR

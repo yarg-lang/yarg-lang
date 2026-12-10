@@ -17,4 +17,10 @@ popd >/dev/null
 
 ./bin/yarg runtests -tests "test/yarg-expect" -interpreter "bin/cyarg" -lib "yarg/specimen" || TEST_ERROR=1
 
+echo "Tracked test suite"
+pushd cyarg >/dev/null
+ctest --output-on-failure --test-dir build/host-tracked -L cyarg || TEST_ERROR=1
+popd >/dev/null
+./bin/yarg runtests -tests "test/yarg-expect" -interpreter "cyarg/build/host-tracked/cyarg" -lib "yarg/specimen" || TEST_ERROR=1
+
 exit $TEST_ERROR

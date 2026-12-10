@@ -179,6 +179,10 @@ add_compile_definitions(DEBUG_STRESS_GC)
 add_compile_definitions(DEBUG_ROUTINE_STACK)
 endif()
 
+if (CYARG_FEATURE_TRACKING STREQUAL "TRUE")
+add_compile_definitions(DEBUG_ROUTINE_STACK)
+endif()
+
 if (CYARG_FEATURE_DEBUG_LOG_GC STREQUAL "TRUE")
 add_compile_definitions(DEBUG_LOG_GC)
 endif()

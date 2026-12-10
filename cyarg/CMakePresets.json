@@ -23,6 +23,14 @@
             }
         },
         {
+            "name": "host-tracked",
+            "displayName": "Host debug with additional tracking",
+            "inherits": "host",
+            "cacheVariables": {
+                "CYARG_FEATURE_TRACKING": "TRUE"
+            }
+        },
+        {
             "name": "host-malloc",
             "displayName": "Host Malloc",
             "description": "Using host malloc for memory allocation",
