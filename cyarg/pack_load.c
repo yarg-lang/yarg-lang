@@ -8,6 +8,7 @@
 #include "pack_format.h"
 #include "object.h"
 #include "memory.h"
+#include "object_gc.h"
 #include "routine.h"
 #include "yargobject.h"
 
@@ -17,6 +18,7 @@ int8_t const packageMagic[PACKAGE_MAGIC_LEN] = {0x79, 0x0a, 0x72, 0x67, 0xff, 0x
 int16_t const packageVersion = 0x2608;
 
 ObjFunction *loadPackageFromBuffer(ObjRoutine* routine, uint8_t* buffer, size_t bufferSize) {
+    TR_ENTRY;
     RS_ENTRY;
     int r = PACKAGE_OK;
 
@@ -209,9 +211,11 @@ exit:
     DP(printf("chunks__:%u\nints__:%u\nstrings__:%u\ncode__:%u\nlines__:%u\nnames__:%u\nend__:%u\n", chunks__, ints__, strings__, code__, lines__, names__, end__));
 
     if (r == PACKAGE_OK) {
+        TR_EXIT(0);
         RS_EXIT(0);
         return currentFunction;
     } else {
+        TR_EXIT(0);
         RS_EXIT(0);
         return 0;
     }

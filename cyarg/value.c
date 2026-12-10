@@ -80,7 +80,7 @@ bool is_nil(Value value) {
 }
 
 Value getPlacedValue(PlacedValue placedStorage) {
-    
+    TR_ENTRY;
     if (is_placeable_type(placedStorage.type)) {
         Value value = NIL_VAL;
         value.type = placedStorage.type;
@@ -107,10 +107,12 @@ Value getPlacedValue(PlacedValue placedStorage) {
         } else {
             fatalVMError("Unsupported placeable type: %s", placedStorage.type->yt);
         }
+        TR_EXIT(0);
         return value;
     } else {
         fatalVMError("Unsupported non-placeable type: %s", placedStorage.type->yt);
     }
+    TR_EXIT(0);
     return NIL_VAL;
 }
 
@@ -305,6 +307,7 @@ ObjString* addressToString(uintptr_t value) {
 }
 
 static ObjString* arrayToString(Value arrayVal) {
+    TR_ENTRY;
     const ObjConcreteYargTypeArray* arrayType = (const ObjConcreteYargTypeArray*)arrayVal.type;
 
     char buffer[1024];
@@ -328,6 +331,7 @@ static ObjString* arrayToString(Value arrayVal) {
 }
 
 static ObjString* pointerToString(Value ptrVal) {
+    TR_ENTRY;
     const ObjConcreteYargTypePointer* ptrType = (const ObjConcreteYargTypePointer*)ptrVal.type;
     const ObjPackedContainer* ptr = AS_PACKEDCONTAINER(ptrVal);
 
@@ -347,6 +351,7 @@ static ObjString* pointerToString(Value ptrVal) {
 }
 
 static ObjString* structToString(Value stVal) {
+    TR_ENTRY;
     const ObjConcreteYargTypeStruct* structType = (const ObjConcreteYargTypeStruct*)stVal.type;
     char buffer[1024];
     snprintf(buffer, sizeof(buffer), "struct{|%zu:%zu|", structType->field_count, structType->storage_size);
@@ -534,6 +539,7 @@ size_t as_positive_integer(Value a) {
 }
 
 void allocateIntValue(Value *newBigSmallInt, size_t numDigits) {
+    TR_ENTRY;
     newBigSmallInt->type = &yargTypes.integer;
     BigSmallInt *bsi = &newBigSmallInt->as.bigSmallInt;
     if (numDigits > 2) {
@@ -542,9 +548,11 @@ void allocateIntValue(Value *newBigSmallInt, size_t numDigits) {
     } else {
         (void) int_init_concrete2(&bsi->i_);
     }
+    TR_EXIT(0);
 }
 
 void allocateIntValueFromCuint64(Value *newBigSmallInt, uint64_t number) {
+    TR_ENTRY;
     size_t numDigits;
     if (number < UINT16_MAX) {
         numDigits = 1;
@@ -555,4 +563,5 @@ void allocateIntValueFromCuint64(Value *newBigSmallInt, uint64_t number) {
     }
     allocateIntValue(newBigSmallInt, numDigits);
     int_set_u(number, AS_INT(*newBigSmallInt));
+    TR_EXIT(0);
 }

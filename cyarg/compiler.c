@@ -65,7 +65,7 @@ static ClassCompiler* currentClass = NULL;
 
 static void initCompiler(Compiler* compiler, FunctionType type, ObjString* name, ObjRoutine* routine) {
     RS_ENTRY;
-
+    TR_ENTRY;
     compiler->enclosing = current;
     compiler->context = routine;
     compiler->function = NULL;
@@ -95,6 +95,7 @@ static void initCompiler(Compiler* compiler, FunctionType type, ObjString* name,
     } else {
         local->name = vm.emptyString;
     }
+    TR_EXIT(0);
     RS_EXIT(0);
 }
 
@@ -1114,6 +1115,7 @@ static void generateStmtFieldDeclaration(ObjStmtFieldDeclaration* stmt) {
 }
 
 static void generateStmt(ObjStmt* stmt) {
+    TR_ENTRY;
 #ifndef COMPILE_EXCLUDE_LINE_NUMBERS
     if (current->function->chunk.numLines == 0 ||
         current->function->chunk.lines[current->function->chunk.numLines - 1].line != stmt->line) {
@@ -1179,14 +1181,16 @@ static void generateStmt(ObjStmt* stmt) {
         default:
             return; // Unexpected
     }
+    TR_EXIT(0);
 }
 
 static void generate(ObjStmt* stmt) {
-
+    TR_ENTRY;
     while (stmt != NULL) {
         generateStmt(stmt);
         stmt = stmt->nextStmt;
     }
+    TR_EXIT(0);
 }
 
 static ObjFunction* endCompiler() {
@@ -1209,6 +1213,7 @@ static ObjFunction* endCompiler() {
 
 Value compile(ObjRoutine* routine) {
     RS_ENTRY;
+    TR_ENTRY;
     Value source = peek(routine, 0);
 
     ObjScanner* scanner = newScanner(AS_STRING(source));
@@ -1250,6 +1255,7 @@ Value compile(ObjRoutine* routine) {
     }
 
     popN(routine, 7);
+    TR_EXIT(0);
     RS_EXIT(0);
     return result;
 }

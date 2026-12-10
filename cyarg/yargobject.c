@@ -109,12 +109,14 @@ static ObjString* allocateString(char* chars, int length) {
 }
 
 ObjString* takeString(char* chars, int length) {
+    TR_ENTRY;
     ObjString *s = stringStoreGet(&vm.stringStore, chars, length);
     if (s == NULL) {
         s = allocateString(chars, length);
     } else {
         vm_free(chars);
     }
+    TR_EXIT(0);
     return s;
 }
 

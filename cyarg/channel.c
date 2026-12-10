@@ -34,6 +34,7 @@ typedef struct ObjChannelContainer {
 
 ObjChannelContainer* newChannel(ObjRoutine* routine, size_t capacity) {
     RS_ENTRY;
+    TR_ENTRY;
     ObjChannelContainer* channel = ALLOCATE_OBJ(ObjChannelContainer, OBJ_CHANNELCONTAINER);
     push(routine, IMPL_OBJ_VAL(channel));
     channel->overflow = false;
@@ -51,11 +52,13 @@ ObjChannelContainer* newChannel(ObjRoutine* routine, size_t capacity) {
     if (channel->access == SEM_FAILED) {
         pop1(routine);
         runtimeError(routine, "Semaphore open failed.");
+        TR_EXIT(0);
         RS_EXIT(0);
         return NULL;
     }
 #endif
     pop1(routine);
+    TR_EXIT(0);
     RS_EXIT(0);
     return channel;
 }

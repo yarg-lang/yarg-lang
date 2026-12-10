@@ -42,7 +42,7 @@ int bootHosted() {
 }
 
 int bootstrapHostedFile(const char* path) {
-
+    TR_ENTRY;
     vmHost.exitCode = EX_OK;
 
     ObjString* pathString = copyString(path, (int) strlen(path));
@@ -53,8 +53,10 @@ int bootstrapHostedFile(const char* path) {
     tempRootPop();
     if (result == INTERPRET_RUNTIME_ERROR) {
         reportErrors(vm.core0.error);
+        TR_EXIT(0);
         return EX_SOFTWARE;
     } else {
+        TR_EXIT(0);
         return vmHost.exitCode;
     }
 }

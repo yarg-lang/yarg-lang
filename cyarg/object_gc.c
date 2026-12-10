@@ -66,7 +66,7 @@ void tempRootPush(Value value) {
     *vm_objects.tempRootsTop = value;
     vm_objects.tempRootsTop++;
 
-    if (vm_objects.tempRootsTop - &vm_objects.tempRoots[0] >= TEMP_ROOTS_MAX) {
+    if (tempRootLevel() >= TEMP_ROOTS_MAX) {
         fatalVMError("Allocation Stash Max Exeeded.");
     }
 
@@ -84,6 +84,10 @@ Value tempRootPop() {
     Value result = *vm_objects.tempRootsTop;
     vm_mutex_exit(vm_objects.mutex);
     return result;
+}
+
+size_t tempRootLevel() {
+    return vm_objects.tempRootsTop - &vm_objects.tempRoots[0];
 }
 
 void gc_register_object(Obj* object) {

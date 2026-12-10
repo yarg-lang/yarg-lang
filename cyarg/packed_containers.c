@@ -84,6 +84,7 @@ size_t yt_flatten_types(FlattenedElements* elements, size_t start_cursor, size_t
 }
 
 ObjPackedStorage* newPackedStorage(const ObjConcreteYargType* type) {
+    TR_ENTRY;
     size_t storage_required = yt_sizeof_type_storage(type);
     ObjPackedStorage* storage = (ObjPackedStorage*) vm_object_alloc(sizeof(ObjPackedStorage) + storage_required, OBJ_PACKEDSTORAGE);
     storage->storage_size = storage_required;
@@ -110,6 +111,7 @@ ObjPackedStorage* newPackedStorage(const ObjConcreteYargType* type) {
 
     vm_free(elements);
     tempRootPop();
+    TR_EXIT(0);
     return storage;
 }
 
