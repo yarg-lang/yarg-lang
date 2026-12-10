@@ -17,6 +17,15 @@
 #include "routine.h"
 #include "packed_containers.h"
 
+#if DEBUG_PARSER_STACK
+#include "stdio.h"
+#define WN_ENTRY        size_t _wn_entry_ = routineStackSize(parser->context)
+#define WN_EXIT(EX)     do { assert(routineStackSize(parser->context) - _wn_entry_ - (EX) == 0); } while (0)
+#else
+#define WN_ENTRY
+#define WN_EXIT(EX) do;while(0)
+#endif
+
 typedef enum {
     PREC_NONE,
     PREC_ASSIGNMENT, // =
@@ -60,11 +69,13 @@ ObjParser* newParser(ObjRoutine* routine, ObjAst* ast, ObjScanner* scanner) {
 }
 
 void markParser(ObjParser* parser) {
+    WN_ENTRY;
     markObject((Obj*)parser->ast);
     markObject((Obj*)parser->prevExpr);
     markObject((Obj*)parser->scanner);
     markObject((Obj*)parser->context);
     markDynamicObjArray(&parser->errors);
+    WN_EXIT(0);
 }
 
 void gc_freeParser(ObjParser* parser) {
@@ -72,11 +83,15 @@ void gc_freeParser(ObjParser* parser) {
 }
 
 void pushWorkingNode(ObjParser* parser, Obj* obj) {
+    WN_ENTRY;
     push(parser->context, IMPL_OBJ_VAL(obj));
+    WN_EXIT(1);
 }
 
 void popWorkingNode(ObjParser* parser) {
+    WN_ENTRY;
     pop1(parser->context);
+    WN_EXIT(-1);
 } 
 
 typedef ObjExpr* (*AstParseFn)(ObjParser* parser, bool canAssign);
@@ -93,6 +108,7 @@ static ObjExpr* expression(ObjParser* parser);
 static ObjExpr* typeExpression(ObjParser* parser);
 
 void errorAt(ObjParser* parser, Token* token, const char* report) {
+    WN_ENTRY;
     if (parser->panicMode) return;
     parser->panicMode = true;
 
@@ -127,6 +143,7 @@ void errorAt(ObjParser* parser, Token* token, const char* report) {
     ObjString* errorString = takeString(message, (int) messageLength);
 
     appendToDynamicObjArray(&parser->errors, (Obj*)errorString);
+    WN_EXIT(0);
 }
 
 void error(ObjParser* parser, const char* message) {
@@ -146,6 +163,7 @@ bool check(ObjParser* parser, TokenType type) {
 }
 
 static void advance(ObjParser* parser) {
+    WN_ENTRY;
     parser->previous = parser->current;
 
     for (;;) {
@@ -154,6 +172,7 @@ static void advance(ObjParser* parser) {
 
         errorAtCurrent(parser, parser->current.start);
     }
+    WN_EXIT(0);
 }
 
 static bool match(ObjParser* parser, TokenType type) {
@@ -169,6 +188,7 @@ static bool matchStatementSeparator(ObjParser* parser) {
 }
 
 static void synchronize(ObjParser* parser) {
+    WN_ENTRY;
     parser->panicMode = false;
 
     while (parser->current.type != TOKEN_EOF) {
@@ -197,25 +217,32 @@ static void synchronize(ObjParser* parser) {
 
         advance(parser);
     }
+    WN_EXIT(0);
 }
 
 void consume(ObjParser* parser, TokenType type, const char* message) {
+    WN_ENTRY;
     if (parser->current.type == type) {
         advance(parser);
+        WN_EXIT(0);
         return;
     }
 
     errorAtCurrent(parser, message);
+    WN_EXIT(0);
 }
 
 void consumeStatementSeparator(ObjParser* parser, const char* message) {
+    WN_ENTRY;
     if (parser->current.type == TOKEN_STMT_SEPARATOR
         || parser->current.type == TOKEN_SEMICOLON) {
         advance(parser);
+        WN_EXIT(0);
         return;
     }
 
     errorAtCurrent(parser, message);
+    WN_EXIT(0);
 }
 
 static bool checkTypeToken(ObjParser* parser) {
@@ -276,6 +303,7 @@ static uint64_t strtoNum(const char* literal, int length, int radix) {
 }
 
 static ObjExpr* namedVariable(ObjParser* parser, Token name, bool canAssign) {
+    WN_ENTRY;
 
     ObjString* nameString = copyString(name.start, name.length);
     pushWorkingNode(parser, (Obj*)nameString);
@@ -289,10 +317,12 @@ static ObjExpr* namedVariable(ObjParser* parser, Token name, bool canAssign) {
     }
 
     popWorkingNode(parser);
+    WN_EXIT(0);
     return (ObjExpr*)expr;
 }
 
 static void expressionList(ObjParser* parser, DynamicObjArray* items) {
+    WN_ENTRY;
 
     if (!check(parser, TOKEN_RIGHT_PAREN)) {
         do {
@@ -303,10 +333,11 @@ static void expressionList(ObjParser* parser, DynamicObjArray* items) {
         } while (match(parser, TOKEN_COMMA));
     }
     consume(parser, TOKEN_RIGHT_PAREN, "Expect ')' aftger arguments.");
-
+    WN_EXIT(0);
 }
 
 static void appendInitializer(ObjParser* parser, ObjExprCollectionInitializer* collection) {
+    WN_ENTRY;
     Obj* key_or_item = (Obj*) expression(parser);
     if (match(parser, TOKEN_COLON)) {
         pushWorkingNode(parser, key_or_item);
@@ -321,10 +352,11 @@ static void appendInitializer(ObjParser* parser, ObjExprCollectionInitializer* c
         appendToDynamicObjArray(&collection->initializers, key_or_item);
     }
 
+    WN_EXIT(0);
 }
 
 static void collectionInitializers(ObjParser* parser, ObjExprCollectionInitializer* collection) {
-
+    WN_ENTRY;
     if (!check(parser, TOKEN_RIGHT_SQUARE_BRACKET)) {
         do {
             appendInitializer(parser, collection);
@@ -334,10 +366,11 @@ static void collectionInitializers(ObjParser* parser, ObjExprCollectionInitializ
 
         } while (match(parser, TOKEN_COMMA));
     }
+    WN_EXIT(0);
 }
 
 static ObjExpr* super_(ObjParser* parser, bool canAssign) {
-
+    WN_ENTRY;
     consume(parser, TOKEN_DOT, "Expect '.' after 'super'.");
     consume(parser, TOKEN_IDENTIFIER, "Expect superclass method name.");
     ObjExprSuper* super_ = newExprSuper(parser->context, parser->previous.start, parser->previous.length);
@@ -348,10 +381,12 @@ static ObjExpr* super_(ObjParser* parser, bool canAssign) {
         expressionList(parser, &super_->call->arguments);
     }
     popWorkingNode(parser);
+    WN_EXIT(0);
     return (ObjExpr*)super_;
 }
 
 static ObjExpr* dot(ObjParser* parser, bool canAssign) { 
+    WN_ENTRY;
 
     consume(parser, TOKEN_IDENTIFIER, "Expect property name after '.'.");
     ObjExprDot* expr = newExprDot(parser->context, parser->previous.start, parser->previous.length);
@@ -364,11 +399,12 @@ static ObjExpr* dot(ObjParser* parser, bool canAssign) {
         expressionList(parser, &expr->call->arguments);
     }
     popWorkingNode(parser);
+    WN_EXIT(0);
     return (ObjExpr*) expr;
 }
 
 static ObjExpr* deref(ObjParser* parser, bool canAssign) {
-    
+    WN_ENTRY;
     ObjExprCollectionElement* elmt = newExprCollectionElement();
     pushWorkingNode(parser, (Obj*)elmt);
 
@@ -380,10 +416,12 @@ static ObjExpr* deref(ObjParser* parser, bool canAssign) {
     }
 
     popWorkingNode(parser);
+    WN_EXIT(0);
     return (ObjExpr*)elmt;
 }
 
 static ObjExpr* collectioninit(ObjParser* parser, bool canAssign) {
+    WN_ENTRY;
 
     ObjExprCollectionInitializer* collection = newExprCollectionInitializer();
     pushWorkingNode(parser, (Obj*)collection);
@@ -394,10 +432,12 @@ static ObjExpr* collectioninit(ObjParser* parser, bool canAssign) {
     collection->cardinality = (ObjExpr*) newExprNumberFromCint(parser->context, collection->initializers.objectCount);
     
     popWorkingNode(parser);
+    WN_EXIT(0);
     return (ObjExpr*)collection;
 }
 
 static ObjExpr* call(ObjParser* parser, bool canAssign) {
+    WN_ENTRY;
     if (parser->prevExpr && parser->prevExpr->obj.type == OBJ_EXPR_BUILTIN) {
         ObjExprCallBuiltin* call = newExprCallBuiltin((ObjExprBuiltin*)parser->prevExpr);
         pushWorkingNode(parser, (Obj*)call);
@@ -405,8 +445,10 @@ static ObjExpr* call(ObjParser* parser, bool canAssign) {
         popWorkingNode(parser);
         if (call->callee->builtin == EXPR_BUILTIN_LEN && call->arguments.objectCount != 1) {
             errorAt(parser, &parser->previous, "len expects exactly one argument.");
+            WN_EXIT(0);
             return NULL;
         }
+        WN_EXIT(0);
         return (ObjExpr*)call;
     } else {
         ObjExprCall* call;
@@ -414,63 +456,76 @@ static ObjExpr* call(ObjParser* parser, bool canAssign) {
         pushWorkingNode(parser, (Obj*)call);
         expressionList(parser, &call->arguments);
         popWorkingNode(parser);
+        WN_EXIT(0);
         return (ObjExpr*)call;
     }
 }
 
 static ObjExpr* string(ObjParser* parser, bool canAssign) {
-    return (ObjExpr*) newExprStringLiteral(parser->context, parser->previous.start + 1, parser->previous.length - 2);
+    WN_ENTRY;
+    ObjExpr* expr = (ObjExpr*) newExprStringLiteral(parser->context, parser->previous.start + 1, parser->previous.length - 2);
+    WN_EXIT(0);
+    return expr;
 }
 
-static ObjExpr* literal(ObjParser* parser, bool canAssign) {     
+static ObjExpr* literal(ObjParser* parser, bool canAssign) {
+    WN_ENTRY;
+    ObjExpr* expr = NULL;
     switch (parser->previous.type) {
-        case TOKEN_FALSE: return (ObjExpr*) newExprValueLiteral(BOOL_VAL(false));
-        case TOKEN_NIL: return newExprValueNil();
-        case TOKEN_TRUE: return (ObjExpr*) newExprValueLiteral(BOOL_VAL(true));
-        default: return NULL; // Unreachable.
-    } 
-}
+        case TOKEN_FALSE: expr = (ObjExpr*) newExprValueLiteral(BOOL_VAL(false)); break;
+        case TOKEN_NIL: expr = newExprValueNil(); break;
+        case TOKEN_TRUE: expr = (ObjExpr*) newExprValueLiteral(BOOL_VAL(true)); break;
+        default: expr = NULL; // Unreachable.
+    }
+    WN_EXIT(0);
+    return expr;
+} 
 
 static ObjExpr* builtin(ObjParser* parser, bool canAssign) {     
+    WN_ENTRY;
+    ObjExpr* expr = NULL;
     switch (parser->previous.type) {
-        case TOKEN_PEEK: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_PEEK, 1);
-        case TOKEN_READ_YARG_SOURCE: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_READ_YARG_SOURCE, 1);
-        case TOKEN_VM_READ_XIP_FILE: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_READ_XIP_FILE, 1);
-        case TOKEN_COMPILE: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_COMPILE, 1);
-        case TOKEN_MAKE_ROUTINE: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_MAKE_ROUTINE, 1);
-        case TOKEN_MAKE_CHANNEL: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_MAKE_CHANNEL, 1);
-        case TOKEN_MAKE_SYNCGROUP: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_MAKE_SYNCGROUP, 1);
-        case TOKEN_RESUME: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_RESUME, 1);
-        case TOKEN_SEND: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_SEND, 1);
-        case TOKEN_RECEIVE: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_RECEIVE, 1);      
-        case TOKEN_SHARE: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_SHARE, 1);
-        case TOKEN_START: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_START, 1);
-        case TOKEN_CPEEK: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_CPEEK, 1);
-        case TOKEN_LEN: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_LEN, 1);
-        case TOKEN_PIN: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_PIN, 1);
-        case TOKEN_NEW: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_NEW, 1);
-        case TOKEN_INT8: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_INT8, 1);
-        case TOKEN_UINT8: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_UINT8, 1);
-        case TOKEN_INT16: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_INT16, 1);
-        case TOKEN_UINT16: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_UINT16, 1);
-        case TOKEN_INT32: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_INT32, 1);
-        case TOKEN_UINT32: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_UINT32, 1);
-        case TOKEN_INT64: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_INT64, 1);
-        case TOKEN_UINT64: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_UINT64, 1);
-        case TOKEN_TS_SET: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_TS_SET, 1);
-        case TOKEN_TS_READ: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_TS_READ, 1);
-        case TOKEN_TS_WRITE: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_TS_WRITE, 1);
-        case TOKEN_TS_INTERRUPT: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_TS_INTERRUPT, 1);
-        case TOKEN_TS_SYNC: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_TS_SYNC, 1);
-        case TOKEN_INT: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_INT, 1);
-        case TOKEN_MACHINE_FLOAT64: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_MFLOAT64, 1);
-        case TOKEN_TYPE_STRING: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_STRING, 1);
-        case TOKEN_LOAD: return (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_LOAD, 1);
-        default: return NULL; // Unreachable.
-    } 
+        case TOKEN_PEEK: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_PEEK, 1); break;
+        case TOKEN_READ_YARG_SOURCE: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_READ_YARG_SOURCE, 1); break;
+        case TOKEN_VM_READ_XIP_FILE: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_READ_XIP_FILE, 1); break;
+        case TOKEN_COMPILE: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_COMPILE, 1); break;
+        case TOKEN_MAKE_ROUTINE: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_MAKE_ROUTINE, 1); break;
+        case TOKEN_MAKE_CHANNEL: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_MAKE_CHANNEL, 1); break;
+        case TOKEN_MAKE_SYNCGROUP: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_MAKE_SYNCGROUP, 1); break;
+        case TOKEN_RESUME: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_RESUME, 1); break;
+        case TOKEN_SEND: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_SEND, 1); break;
+        case TOKEN_RECEIVE: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_RECEIVE, 1); break;      
+        case TOKEN_SHARE: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_SHARE, 1); break;
+        case TOKEN_START: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_START, 1); break;
+        case TOKEN_CPEEK: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_CPEEK, 1); break;
+        case TOKEN_LEN: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_LEN, 1); break;
+        case TOKEN_PIN: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_PIN, 1); break;
+        case TOKEN_NEW: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_NEW, 1); break;
+        case TOKEN_INT8: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_INT8, 1); break;
+        case TOKEN_UINT8: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_UINT8, 1); break;
+        case TOKEN_INT16: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_INT16, 1); break;
+        case TOKEN_UINT16: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_UINT16, 1); break;
+        case TOKEN_INT32: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_INT32, 1); break;
+        case TOKEN_UINT32: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_UINT32, 1); break;
+        case TOKEN_INT64: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_INT64, 1); break;
+        case TOKEN_UINT64: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_UINT64, 1); break;
+        case TOKEN_TS_SET: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_TS_SET, 1); break;
+        case TOKEN_TS_READ: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_TS_READ, 1); break;
+        case TOKEN_TS_WRITE: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_TS_WRITE, 1); break;
+        case TOKEN_TS_INTERRUPT: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_TS_INTERRUPT, 1); break;
+        case TOKEN_TS_SYNC: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_TS_SYNC, 1); break;
+        case TOKEN_INT: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_INT, 1); break;
+        case TOKEN_MACHINE_FLOAT64: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_MFLOAT64, 1); break;
+        case TOKEN_TYPE_STRING: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_STRING, 1); break;
+        case TOKEN_LOAD: expr = (ObjExpr*) newExprBuiltin(EXPR_BUILTIN_LOAD, 1); break;
+        default: expr = NULL; break;// Unreachable.
+    }
+    WN_EXIT(0);
+    return expr;
 }
 
 static ObjStmtFieldDeclaration* fieldStmt(ObjParser* parser) {
+    WN_ENTRY;
     ObjExpr* type = NULL; 
     if (checkTypeToken(parser)) {
         type = (ObjExpr*) typeExpression(parser);
@@ -495,10 +550,12 @@ static ObjStmtFieldDeclaration* fieldStmt(ObjParser* parser) {
     popWorkingNode(parser);
     popWorkingNode(parser);
     popWorkingNode(parser);
+    WN_EXIT(0);
     return field;
 }
 
 static ObjExprTypeStruct* structExpression(ObjParser* parser) {
+    WN_ENTRY;
     consume(parser, TOKEN_LEFT_BRACE, "Expect '{' to start struct type.");
 
     ObjExprTypeStruct* struct_declaration = newExprTypeStruct();
@@ -511,15 +568,17 @@ static ObjExprTypeStruct* structExpression(ObjParser* parser) {
     
     consume(parser, TOKEN_RIGHT_BRACE, "Expect '}' after field declarations.");
     popWorkingNode(parser);
+    WN_EXIT(0);
     return struct_declaration;
 }
 
 static void consumeCollectionIndex(ObjParser* parser, ObjExpr* cursor) {
+    WN_ENTRY;
     if (match(parser, TOKEN_LEFT_SQUARE_BRACKET)) {
 
         cursor->nextExpr = (ObjExpr*) ALLOCATE_OBJ(ObjExprTypeIndexedCollection, OBJ_EXPR_TYPE_INDEXED_COLLECTION);
         ObjExprTypeIndexedCollection* collection = (ObjExprTypeIndexedCollection*)cursor->nextExpr;
-            
+
         if (!check(parser, TOKEN_RIGHT_SQUARE_BRACKET)) {
             collection->indexing = parsePrecedence(parser, PREC_ASSIGNMENT); // no assignment in this expression.
         }
@@ -530,12 +589,15 @@ static void consumeCollectionIndex(ObjParser* parser, ObjExpr* cursor) {
 
         consume(parser, TOKEN_RIGHT_SQUARE_BRACKET, "Expect ']' after array type.");
     }
+    WN_EXIT(0);
 }
 
 static ObjExpr* type(ObjParser* parser, bool canAssign) {
-
+    WN_ENTRY;
     if (check(parser, TOKEN_LEFT_PAREN)) {
-        return builtin(parser, canAssign);
+        ObjExpr* expr = builtin(parser, canAssign);
+        WN_EXIT(0);
+        return expr;
     } else {
         ObjExpr* expression = NULL;
 
@@ -560,21 +622,27 @@ static ObjExpr* type(ObjParser* parser, bool canAssign) {
         consumeCollectionIndex(parser, expression);
 
         popWorkingNode(parser);
+        WN_EXIT(0);
         return expression;
     }
-
 }
 
 static ObjExpr* variable(ObjParser* parser, bool canAssign) {
-
-    return namedVariable(parser, parser->previous, canAssign);
+    WN_ENTRY;
+    ObjExpr* expr = namedVariable(parser, parser->previous, canAssign);
+    WN_EXIT(0);
+    return expr;
 }
 
 static ObjExpr* this_(ObjParser* parser, bool canAssign) {     
-    return variable(parser, false); 
+    WN_ENTRY;
+    ObjExpr* expr = variable(parser, false);
+    WN_EXIT(0);
+    return expr;
 }
 
 static ObjExpr* unary(ObjParser* parser, bool canAssign) {
+    WN_ENTRY;
     TokenType operatorType = parser->previous.type;
 
     ObjExpr* rhs = parsePrecedence(parser, PREC_UNARY);
@@ -589,10 +657,12 @@ static ObjExpr* unary(ObjParser* parser, bool canAssign) {
 
     ObjExprOperation* expr = newExprOperation(rhs, op);
     popWorkingNode(parser);
+    WN_EXIT(0);
     return (ObjExpr*) expr; 
 }
 
 static ObjExpr* unaryPlace(ObjParser* parser, bool canAssign) {
+    WN_ENTRY;
     TokenType operatorType = parser->previous.type;
 
     ObjExpr* rhs = parsePrecedence(parser, PREC_UNARY);
@@ -614,35 +684,43 @@ static ObjExpr* unaryPlace(ObjParser* parser, bool canAssign) {
         }
     }
     popWorkingNode(parser);
+    WN_EXIT(0);
     return (ObjExpr*) expr; 
 }
 
 static ObjExpr* grouping(ObjParser* parser, bool canAssign) {
+    WN_ENTRY;
     ObjExpr* expr = expression(parser);
     pushWorkingNode(parser, (Obj*)expr);
     consume(parser, TOKEN_RIGHT_PAREN, "Expect ')' after expression.");
     ObjExprGrouping* grp = newExprGrouping(expr);
     popWorkingNode(parser);
+    WN_EXIT(0);
     return (ObjExpr*)grp; 
 }
 
 static ObjExpr* and_(ObjParser* parser, bool canAssign) { 
+    WN_ENTRY;
     ObjExpr* rhs = parsePrecedence(parser, PREC_AND);
     pushWorkingNode(parser, (Obj*)rhs);
     ObjExprOperation* expr = newExprOperation(rhs, EXPR_OP_LOGICAL_AND);
     popWorkingNode(parser);
+    WN_EXIT(0);
     return (ObjExpr*) expr;
 }
 
 static ObjExpr* or_(ObjParser* parser, bool canAssign) {
+    WN_ENTRY;
     ObjExpr* rhs = parsePrecedence(parser, PREC_OR);
     pushWorkingNode(parser, (Obj*)rhs);
     ObjExprOperation* expr = newExprOperation(rhs, EXPR_OP_LOGICAL_OR);
     popWorkingNode(parser);
+    WN_EXIT(0);
     return (ObjExpr*) expr;
 }
 
 static ObjExpr* binary(ObjParser* parser, bool canAssign) {
+    WN_ENTRY;
     TokenType operatorType = parser->previous.type;
     AstParseRule* rule = getRule(operatorType);
     ObjExpr* rhs = parsePrecedence(parser, (Precedence)(rule->precedence + 1));
@@ -672,10 +750,12 @@ static ObjExpr* binary(ObjParser* parser, bool canAssign) {
 
     ObjExprOperation* expr = newExprOperation(rhs, op);
     popWorkingNode(parser);
+    WN_EXIT(0);
     return (ObjExpr*) expr;
 }
 
 static ObjExpr* number(ObjParser* parser, bool canAssign) {
+    WN_ENTRY;
     int radix = 0;
     const char* number_start = parser->previous.start;
     int number_len = parser->previous.length;
@@ -730,6 +810,7 @@ static ObjExpr* number(ObjParser* parser, bool canAssign) {
                     state = NUMBER_DOT_AND_MSB;
                 } else {
                     errorAtCurrent(parser, "Only one decimal point allowed");
+                    WN_EXIT(0);
                     return 0;
                 }
                 break;
@@ -738,6 +819,7 @@ static ObjExpr* number(ObjParser* parser, bool canAssign) {
                     state = NUMBER_E;
                 }  else {
                     errorAtCurrent(parser, "Only one E|e allowed");
+                    WN_EXIT(0);
                     return 0;
                 }
                 break;
@@ -746,6 +828,7 @@ static ObjExpr* number(ObjParser* parser, bool canAssign) {
                     state = NUMBER_EN;
                 } else {
                     errorAtCurrent(parser, "- only allowed after e or E");
+                    WN_EXIT(0);
                     return 0;
                 }
                 break;
@@ -775,10 +858,12 @@ static ObjExpr* number(ObjParser* parser, bool canAssign) {
             val = newExprValueLiteral(DOUBLE_VAL(dbl));
             if (end - number_start != number_len) {
                 errorAtCurrent(parser, "misformed float literal");
+                WN_EXIT(0);
                 return 0;
             }
         } else {
             errorAtCurrent(parser, "misformed number");
+            WN_EXIT(0);
             return 0;
         }
     } else {
@@ -795,20 +880,25 @@ static ObjExpr* number(ObjParser* parser, bool canAssign) {
 
         val = newExprNumberFromCuint64(parser->context, value);
     }
+    WN_EXIT(0);
     return (ObjExpr*) val;
 }
 
 static ObjExpr* address(ObjParser* parser, bool canAssign) {
-
+    WN_ENTRY;
     const char* hex_digit_start = &parser->previous.start[2];
     int hex_digit_len = parser->previous.length - 2;
     uint64_t value = strtoNum(hex_digit_start, hex_digit_len, 16);
 
-    return (ObjExpr*) newExprValueLiteral(ADDRESS_VAL(value));
+    ObjExpr* expr = (ObjExpr*) newExprValueLiteral(ADDRESS_VAL(value));
+    WN_EXIT(0);
+    return expr;
 }
 
 static ObjExpr* reserved(ObjParser* parser, bool canAssign) {
+    WN_ENTRY;
     error(parser, "Can't use reserved word as expression.");
+    WN_EXIT(0);
     return NULL;
 }
 
@@ -915,10 +1005,12 @@ static AstParseRule* getRule(TokenType type) {
 }
 
 static ObjExpr* parsePrecedence(ObjParser* parser, Precedence precedence) {
+    WN_ENTRY;
     advance(parser);
     AstParseFn prefixRule = getRule(parser->previous.type)->prefix;
     if (prefixRule == NULL) {
         error(parser, "Expect expression.");
+        WN_EXIT(0);
         return NULL;
     }
 
@@ -943,6 +1035,7 @@ static ObjExpr* parsePrecedence(ObjParser* parser, Precedence precedence) {
 
     popWorkingNode(parser);
     parser->prevExpr = NULL;
+    WN_EXIT(0);
     return expr;
 }
 
@@ -951,6 +1044,7 @@ static ObjExpr* expression(ObjParser* parser) {
 }
 
 static ObjStmtExpression* expressionStatement(ObjParser* parser, ObjType type, bool expectExpression, const char* msg) {
+    WN_ENTRY;
     ObjStmtExpression* stmt = (ObjStmtExpression*) pushNewStmt(parser->context, type, parser->current.line);
     
     if (matchStatementSeparator(parser)) {
@@ -962,10 +1056,12 @@ static ObjStmtExpression* expressionStatement(ObjParser* parser, ObjType type, b
         consumeStatementSeparator(parser, msg);
     }
     pop1(parser->context);
+    WN_EXIT(0);
     return stmt;
 }
 
 static ObjStmtPoke* pokeStatement(ObjParser* parser) {
+    WN_ENTRY;
     ObjStmtPoke* stmt = (ObjStmtPoke*) pushNewStmt(parser->context, OBJ_STMT_POKE, parser->current.line);
     stmt->location = expression(parser);
     consume(parser, TOKEN_COMMA, "Expect ',' after location.");
@@ -978,10 +1074,12 @@ static ObjStmtPoke* pokeStatement(ObjParser* parser) {
     }
     consumeStatementSeparator(parser, "Expected next statement after value.");
     pop1(parser->context);
+    WN_EXIT(0);
     return stmt;
 }
 
 static ObjExpr* typeExpression(ObjParser* parser) {
+    WN_ENTRY;
     ObjExpr* expression = NULL;
 
     if (checkTypeToken(parser)) {
@@ -1005,7 +1103,7 @@ static ObjExpr* typeExpression(ObjParser* parser) {
                 errorAtCurrent(parser, "Invalid type in expression.");
         }
     }
-    
+
     if (expression) {
         ObjExpr* cursor = expression;
         pushWorkingNode(parser, (Obj*)expression);
@@ -1018,11 +1116,12 @@ static ObjExpr* typeExpression(ObjParser* parser) {
         popWorkingNode(parser);
     }
 
+    WN_EXIT(0);
     return expression;
 }
 
 static ObjStmt* varDeclaration(ObjParser* parser) {
-
+    WN_ENTRY;
     ObjExpr* typeExpr = typeExpression(parser);
     if (typeExpr) {
         pushWorkingNode(parser, (Obj*)typeExpr);
@@ -1043,6 +1142,7 @@ static ObjStmt* varDeclaration(ObjParser* parser) {
     }
     popWorkingNode(parser);
 
+    WN_EXIT(0);
     return (ObjStmt*) decl;
 }
 
@@ -1050,6 +1150,7 @@ static ObjStmt* declaration(ObjParser* parser);
 static ObjStmt* statement(ObjParser* parser);
 
 static void block(ObjParser* parser, ObjStmt** statements) {
+    WN_ENTRY;
 
     ObjStmt** cursor = statements;
 
@@ -1059,9 +1160,11 @@ static void block(ObjParser* parser, ObjStmt** statements) {
     }
 
     consume(parser, TOKEN_RIGHT_BRACE, "Expect '}' after block.");
+    WN_EXIT(0);
 }
 
 ObjStmt* ifStatement(ObjParser* parser) {
+    WN_ENTRY;
     ObjStmtIf* ctrl = (ObjStmtIf*) pushNewStmt(parser->context, OBJ_STMT_IF, parser->previous.line);
 
     consume(parser, TOKEN_LEFT_PAREN, "Expect '(' after 'if'.");
@@ -1077,10 +1180,12 @@ ObjStmt* ifStatement(ObjParser* parser) {
     }
     
     pop1(parser->context);
+    WN_EXIT(0);
     return (ObjStmt*)ctrl;
 }
 
 ObjStmtWhile* whileStatement(ObjParser* parser) {
+    WN_ENTRY;
     ObjStmtWhile* loop = (ObjStmtWhile*) pushNewStmt(parser->context, OBJ_STMT_WHILE, parser->previous.line);
 
     consume(parser, TOKEN_LEFT_PAREN, "Expect '(' after 'while'.");
@@ -1094,11 +1199,12 @@ ObjStmtWhile* whileStatement(ObjParser* parser) {
     loop->loop = statement(parser);
 
     pop1(parser->context);
+    WN_EXIT(0);
     return loop;
 }
 
 static ObjStmtFor* forStatement(ObjParser* parser) {
-
+    WN_ENTRY;
     ObjStmtFor* loop = (ObjStmtFor*) pushNewStmt(parser->context, OBJ_STMT_FOR, parser->previous.line);
 
     consume(parser, TOKEN_LEFT_PAREN, "Expect '(' after 'for'.");
@@ -1127,41 +1233,49 @@ static ObjStmtFor* forStatement(ObjParser* parser) {
     loop->body = statement(parser);
 
     pop1(parser->context);
+    WN_EXIT(0);
     return loop;
 }
 
 ObjStmtBlock* blockStatement(ObjParser* parser) {
+    WN_ENTRY;
     ObjStmtBlock* stmt = (ObjStmtBlock*) pushNewStmt(parser->context, OBJ_STMT_BLOCK, parser->previous.line);
     block(parser, &stmt->statements);
     pop1(parser->context);
+    WN_EXIT(0);
     return stmt;
 }
 
 ObjStmt* statement(ObjParser* parser) {
+    WN_ENTRY;
+    ObjStmt* stmt = NULL; 
     if (match(parser, TOKEN_PRINT)) {
-        return (ObjStmt*) expressionStatement(parser, OBJ_STMT_PRINT, true, "Expected next statement after value.");
+        stmt = (ObjStmt*) expressionStatement(parser, OBJ_STMT_PRINT, true, "Expected next statement after value.");
     } else if (match(parser, TOKEN_POKE)) {
-        return (ObjStmt*) pokeStatement(parser);
+        stmt = (ObjStmt*) pokeStatement(parser);
     } else if (match(parser, TOKEN_STMT_ERROR)) {
-        return (ObjStmt*) expressionStatement(parser, OBJ_STMT_ERROR, true, "Expected next statement after error statement.");
+        stmt = (ObjStmt*) expressionStatement(parser, OBJ_STMT_ERROR, true, "Expected next statement after error statement.");
     } else if (match(parser, TOKEN_FOR)) {
-        return (ObjStmt*) forStatement(parser);
+        stmt = (ObjStmt*) forStatement(parser);
     } else if (match(parser, TOKEN_IF)) {
-        return ifStatement(parser);
+        stmt = (ObjStmt*) ifStatement(parser);
     } else if (match(parser, TOKEN_YIELD)) {
-        return (ObjStmt*) expressionStatement(parser, OBJ_STMT_YIELD, false, "Expected next statement after yield value.");
+        stmt = (ObjStmt*) expressionStatement(parser, OBJ_STMT_YIELD, false, "Expected next statement after yield value.");
     } else if (match(parser, TOKEN_RETURN)) {
-        return (ObjStmt*) expressionStatement(parser, OBJ_STMT_RETURN, false, "Expected next statement after return value.");
+        stmt = (ObjStmt*) expressionStatement(parser, OBJ_STMT_RETURN, false, "Expected next statement after return value.");
     } else if (match(parser, TOKEN_WHILE)) {
-        return (ObjStmt*) whileStatement(parser);
+        stmt = (ObjStmt*) whileStatement(parser);
     } else if (match(parser, TOKEN_LEFT_BRACE)) {
-        return (ObjStmt*) blockStatement(parser);
+        stmt = (ObjStmt*) blockStatement(parser);
     } else {
-        return (ObjStmt*) expressionStatement(parser, OBJ_STMT_EXPRESSION, true, "Expected next statement after expression.");
+        stmt = (ObjStmt*) expressionStatement(parser, OBJ_STMT_EXPRESSION, true, "Expected next statement after expression.");
     }
+    WN_EXIT(0);
+    return stmt;
 }
 
 static ObjStmtFunDeclaration* funDeclaration(ObjParser* parser, const char* msg) {
+    WN_ENTRY;
     consume(parser, TOKEN_IDENTIFIER, msg);
     ObjStmtFunDeclaration* fun = (ObjStmtFunDeclaration*) pushNewStmtDeclaration(parser->context, OBJ_STMT_FUNDECLARATION, parser->previous.start, parser->previous.length, parser->previous.line);
 
@@ -1185,6 +1299,7 @@ static ObjStmtFunDeclaration* funDeclaration(ObjParser* parser, const char* msg)
     block(parser, &fun->body);
     
     popWorkingNode(parser);
+    WN_EXIT(0);
     return fun;
 }
 
@@ -1194,6 +1309,7 @@ static bool tokenIdentifiersEqual(Token* a, Token* b) {
 }
 
 static ObjStmtClassDeclaration* classDeclaration(ObjParser* parser) {
+    WN_ENTRY;
     consume(parser, TOKEN_IDENTIFIER, "Expect class name.");
     Token className = parser->previous;
 
@@ -1216,23 +1332,25 @@ static ObjStmtClassDeclaration* classDeclaration(ObjParser* parser) {
     consume(parser, TOKEN_RIGHT_BRACE, "Expect '}' after class body.");
 
     popWorkingNode(parser);
+    WN_EXIT(0);
     return decl;
 }
 
 static void placeAliasDeclaration(ObjParser* parser, ObjStmtPlaceDeclaration* place) {
+    WN_ENTRY;
 
     ObjExpr* location = expression(parser);
     push(parser->context, IMPL_OBJ_VAL(location));
 
     consume(parser, TOKEN_IDENTIFIER, "Expect place name.");
     appendPlaceAlias(parser->context, place, location, parser->previous.start, parser->previous.length);
-
     pop1(parser->context);
     consumeStatementSeparator(parser, "Expected next statement after place declaration.");
+    WN_EXIT(0);
 }
 
 static ObjStmtPlaceDeclaration* placeDeclaration(ObjParser* parser) {
-
+    WN_ENTRY;
     ObjStmtPlaceDeclaration* place = (ObjStmtPlaceDeclaration*) pushNewStmt(parser->context, OBJ_STMT_PLACEDECLARATION, parser->previous.line);
     place->type = expression(parser);
 
@@ -1246,10 +1364,12 @@ static ObjStmtPlaceDeclaration* placeDeclaration(ObjParser* parser) {
     }
 
     pop1(parser->context);
+    WN_EXIT(0);
     return place;
 }
 
 ObjStmt* declaration(ObjParser* parser) {
+    WN_ENTRY;
     ObjStmt* stmt = NULL;
 
     if (match(parser, TOKEN_CLASS)) {
@@ -1265,6 +1385,7 @@ ObjStmt* declaration(ObjParser* parser) {
     }
 
     if (parser->panicMode) synchronize(parser);
+    WN_EXIT(0);
     return stmt;
 }
 
