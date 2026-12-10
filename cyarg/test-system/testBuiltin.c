@@ -62,10 +62,6 @@ bool setBuiltin(ObjRoutine *routine, int argCount)
     {
         runtimeError(routine, "Expected an address and a value.");
     }
-    else
-    {
-        push(routine, NIL_VAL);
-    }
     RS_EXIT(ok != false);
     return ok;
 }
