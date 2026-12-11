@@ -21,3 +21,4 @@ void testIntrinsicsExpectWriteAnyValue(size_t address);
 void testIntrinsicsSetMemory(size_t address, uint32_t value);
 bool testIntrinsicsTriggerInterrupt(uint32_t intId);
 bool testIntrinsicsTriggerInterruptNamed(char const *);
+void testIntrinsicsRunWaiting(void);

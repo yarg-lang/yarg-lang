@@ -7,9 +7,11 @@
 
 #include "testSystem.h"
 
+#include "../common.h"
 #include "testIntrinsics.h"
 #include "../object.h"
 #include "../memory.h"
+#include "../object_gc.h"
 
 #include <pthread.h>
 #include <stdbool.h>
@@ -17,6 +19,8 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
+#include <stdlib.h>
 
 enum TsExpectedType
 {
@@ -94,11 +98,12 @@ static void *simulateInterrupt(void *); // thread entry
 static TestSystem *self(void);
 static void extend(void *, size_t); // ensure appropriate mutex is held
 
-static size_t read(size_t address);
-static void write(size_t address, size_t value);
+static size_t sRead(size_t address);
+static void sWrite(size_t address, size_t value);
 static void addInterruptHandler(uint32_t intId, void (*address)(void));
 static void removeInterruptHandler(uint32_t intId, void (*address)(void));
 static void tslog(char const *, ...);
+static int triggerPendingInterrupts(void);
 
 struct { char *name; int number_; } lut[] =
 {
@@ -189,16 +194,16 @@ TestSystem *self(void)
     if (firstTime)
     {
         firstTime = false;
-        pthread_cond_init(&ts.handlers_.triggerInterrupts_, 0);
-        pthread_cond_init(&ts.handlers_.doneInterrupts_, 0);
-        pthread_mutex_init(&ts.expected_.mutex_, 0);
-        pthread_mutex_init(&ts.memory_.mutex_, 0);
-        pthread_mutex_init(&ts.scheduled_.mutex_, 0);
-        pthread_mutex_init(&ts.handlers_.itemsMutex_, 0);
+        EXIT_UNLESS(pthread_cond_init(&ts.handlers_.triggerInterrupts_, 0) == 0);
+        EXIT_UNLESS(pthread_cond_init(&ts.handlers_.doneInterrupts_, 0) == 0);
+        EXIT_UNLESS(pthread_mutex_init(&ts.expected_.mutex_, 0) == 0);
+        EXIT_UNLESS(pthread_mutex_init(&ts.memory_.mutex_, 0) == 0);
+        EXIT_UNLESS(pthread_mutex_init(&ts.scheduled_.mutex_, 0) == 0);
+        EXIT_UNLESS(pthread_mutex_init(&ts.handlers_.itemsMutex_, 0) == 0);
 //        pthread_mutex_init(&ts.handlers_.triggerOrDoneMutex_, 0);
 
         ts.handlers_.triggerOrDoneMutex_ = &ts.handlers_.itemsMutex_;
-        pthread_mutex_init(&ts.logMutex_, 0);
+        EXIT_UNLESS(pthread_mutex_init(&ts.logMutex_, 0) == 0);
     }
     return (TestSystem *)&ts;
 }
@@ -221,12 +226,12 @@ void ts_end_session(void) {
 
 size_t tsRead(size_t address)
 {
-    return read(address);
+    return sRead(address);
 }
 
 void tsWrite(size_t address, size_t value)
 {
-    write(address, value);
+    sWrite(address, value);
 }
 
 void tsAddInterruptHandler(uint32_t intId, void (*address)(void))
@@ -246,29 +251,28 @@ void *simulateInterrupt(void *indexAsP) // thread entry
 
     uint32_t id = UINT32_MAX;
     {
-        assert(pthread_mutex_lock(&ts->handlers_.itemsMutex_) == 0);
+        EXIT_UNLESS(pthread_mutex_lock(&ts->handlers_.itemsMutex_) == 0);
         id = ts->handlers_.i_[index].id_;
 
         assert(ts->handlers_.i_[index].state_ == Installing);
 
         ts->handlers_.i_[index].state_ = Waiting;
-        pthread_mutex_unlock(&ts->handlers_.itemsMutex_);
+        EXIT_UNLESS(pthread_mutex_unlock(&ts->handlers_.itemsMutex_) == 0);
     }
 
     while (1)
     {
         enum State s;
         {
-            assert(pthread_mutex_lock(&ts->handlers_.itemsMutex_) == 0);
+            EXIT_UNLESS(pthread_mutex_lock(&ts->handlers_.itemsMutex_) == 0);
             s = ts->handlers_.i_[index].state_;
-            pthread_mutex_unlock(&ts->handlers_.itemsMutex_);
+            EXIT_UNLESS(pthread_mutex_unlock(&ts->handlers_.itemsMutex_) == 0);
         }
         {
-            assert(pthread_mutex_lock(ts->handlers_.triggerOrDoneMutex_) == 0);
+            EXIT_UNLESS(pthread_mutex_lock(ts->handlers_.triggerOrDoneMutex_) == 0);
             ts->handlers_.numWaiting_++;
-            int e = pthread_cond_signal(&ts->handlers_.doneInterrupts_);
-            assert(e == 0);
-            pthread_mutex_unlock(ts->handlers_.triggerOrDoneMutex_);
+            EXIT_UNLESS(pthread_cond_signal(&ts->handlers_.doneInterrupts_) == 0);
+            EXIT_UNLESS(pthread_mutex_unlock(ts->handlers_.triggerOrDoneMutex_) == 0);
         }
         if (s == Dead)
         {
@@ -276,17 +280,18 @@ void *simulateInterrupt(void *indexAsP) // thread entry
         }
 
         {
-            assert(pthread_mutex_lock(ts->handlers_.triggerOrDoneMutex_) == 0);
-            int e;
+            EXIT_UNLESS(pthread_mutex_lock(ts->handlers_.triggerOrDoneMutex_) == 0);
+            int e = 0;
             while (ts->handlers_.i_[index].state_ == Waiting)
             {
                 e = pthread_cond_wait(&ts->handlers_.triggerInterrupts_, ts->handlers_.triggerOrDoneMutex_); // unlocks then locks triggerOrDoneMutex_
             }
-            pthread_mutex_unlock(ts->handlers_.triggerOrDoneMutex_);
+            assert(e == 0);
+            EXIT_UNLESS(pthread_mutex_unlock(ts->handlers_.triggerOrDoneMutex_) == 0);
         }
         void (*theIsr)() = 0;
         {
-            assert(pthread_mutex_lock(&ts->handlers_.itemsMutex_) == 0);
+            EXIT_UNLESS(pthread_mutex_lock(&ts->handlers_.itemsMutex_) == 0);
             s = ts->handlers_.i_[index].state_;
             if (s == Die)
             {
@@ -301,35 +306,38 @@ void *simulateInterrupt(void *indexAsP) // thread entry
             {
                 assert(s == Waiting);
             }
-            pthread_mutex_unlock(&ts->handlers_.itemsMutex_);
+            EXIT_UNLESS(pthread_mutex_unlock(&ts->handlers_.itemsMutex_) == 0);
         }
         if (s != Running) continue;
 
         if (theIsr != 0)
         {
+            usleep(10000l * (rand() % 11));
+            TR_ENTRY;
             (*theIsr)();
+            TR_EXIT(0);
         }
         else
         {
             tslog("missing irq_add_shared_handler(%u, , );", id);
         }
         {
-            assert(pthread_mutex_lock(&ts->handlers_.itemsMutex_) == 0);
+            EXIT_UNLESS(pthread_mutex_lock(&ts->handlers_.itemsMutex_) == 0);
             ts->handlers_.i_[index].state_ = Waiting;
-            pthread_mutex_unlock(&ts->handlers_.itemsMutex_);
+            EXIT_UNLESS(pthread_mutex_unlock(&ts->handlers_.itemsMutex_) == 0);
         }
     }
 }
 
 // system under test interface
-size_t read(size_t address)
+size_t sRead(size_t address)
 {
     TestSystem *ts = self();
 
     bool writtenOrSet = false;
     size_t valueWrittenOrSet;
     {
-        assert(pthread_mutex_lock(&ts->memory_.mutex_) == 0);
+        EXIT_UNLESS(pthread_mutex_lock(&ts->memory_.mutex_) == 0);
         for (int i = 0; i < ts->memory_.n_; i++)
         {
             if (ts->memory_.i_[i].address_ == address)
@@ -339,14 +347,14 @@ size_t read(size_t address)
                 break;
             }
         }
-        pthread_mutex_unlock(&ts->memory_.mutex_);
+        EXIT_UNLESS(pthread_mutex_unlock(&ts->memory_.mutex_) == 0);
     }
     if (writtenOrSet)
     {
         bool read = false;
         int i = 0;
         {
-            assert(pthread_mutex_lock(&ts->expected_.mutex_) == 0);
+            EXIT_UNLESS(pthread_mutex_lock(&ts->expected_.mutex_) == 0);
             for (; i < ts->expected_.n_; i++)
             {
                 if (ts->expected_.i_[i].operation_ == TsExpectedRead &&
@@ -365,13 +373,13 @@ size_t read(size_t address)
                 }
                 ts->expected_.n_--;
             }
-            pthread_mutex_unlock(&ts->expected_.mutex_);
+            EXIT_UNLESS(pthread_mutex_unlock(&ts->expected_.mutex_) == 0);
         }
         if (!read)
         {
             i = 0;
             {
-                assert(pthread_mutex_lock(&ts->expected_.mutex_) == 0);
+                EXIT_UNLESS(pthread_mutex_lock(&ts->expected_.mutex_) == 0);
                 for (; i < ts->expected_.n_; i++)
                 {
                     if (ts->expected_.i_[i].operation_ == TsExpectedReadAny && ts->expected_.i_[i].address_ == address)
@@ -388,7 +396,7 @@ size_t read(size_t address)
                     }
                     ts->expected_.n_--;
                 }
-                pthread_mutex_unlock(&ts->expected_.mutex_);
+                EXIT_UNLESS(pthread_mutex_unlock(&ts->expected_.mutex_) == 0);
             }
         }
         if (!read)
@@ -404,11 +412,11 @@ size_t read(size_t address)
     return valueWrittenOrSet;
 }
     
-void write(size_t address, size_t value)
+void sWrite(size_t address, size_t value)
 {
     TestSystem *ts = self();
     {
-        assert(pthread_mutex_lock(&ts->memory_.mutex_) == 0);
+        EXIT_UNLESS(pthread_mutex_lock(&ts->memory_.mutex_) == 0);
         int i = 0;
         for (; i < ts->memory_.n_; i++)
         {
@@ -420,13 +428,13 @@ void write(size_t address, size_t value)
         }
         extend(&ts->memory_, sizeof ts->memory_.i_[0]);
         ts->memory_.i_[ts->memory_.n_++] = (struct TsMemoryItem){address, value};
-        pthread_mutex_unlock(&ts->memory_.mutex_);
+        EXIT_UNLESS(pthread_mutex_unlock(&ts->memory_.mutex_) == 0);
     }
 
     bool written = false;
     int i = 0;
     {
-        assert(pthread_mutex_lock(&ts->expected_.mutex_) == 0);
+        EXIT_UNLESS(pthread_mutex_lock(&ts->expected_.mutex_) == 0);
         for (; i < ts->expected_.n_; i++)
         {
             if (ts->expected_.i_[i].operation_ == TsExpectedWrite &&
@@ -445,13 +453,13 @@ void write(size_t address, size_t value)
             }
             ts->expected_.n_--;
         }
-        pthread_mutex_unlock(&ts->expected_.mutex_);
+        EXIT_UNLESS(pthread_mutex_unlock(&ts->expected_.mutex_) == 0);
     }
     if (!written)
     {
         i = 0;
         {
-            assert(pthread_mutex_lock(&ts->expected_.mutex_) == 0);
+            EXIT_UNLESS(pthread_mutex_lock(&ts->expected_.mutex_) == 0);
             for (; i < ts->expected_.n_; i++)
             {
                 if (ts->expected_.i_[i].operation_ == TsExpectedWriteAny && ts->expected_.i_[i].address_ == address)
@@ -468,7 +476,7 @@ void write(size_t address, size_t value)
                 }
                 ts->expected_.n_--;
             }
-            pthread_mutex_unlock(&ts->expected_.mutex_);
+            EXIT_UNLESS(pthread_mutex_unlock(&ts->expected_.mutex_) == 0);
         }
     }
     if (!written)
@@ -483,7 +491,7 @@ void addInterruptHandler(uint32_t intId, void (*address)(void))
 
     struct TsInterruptHandler *newHandler = 0;
     {
-        pthread_mutex_lock(&ts->handlers_.itemsMutex_);
+        EXIT_UNLESS(pthread_mutex_lock(&ts->handlers_.itemsMutex_) == 0);
         for (int i = 0; i < ts->handlers_.n_; i++)
         {
             if (ts->handlers_.i_[i].id_ == intId && ts->handlers_.i_[i].isr_ == address)
@@ -499,19 +507,20 @@ void addInterruptHandler(uint32_t intId, void (*address)(void))
             newHandler->id_ = intId;
             newHandler->isr_ = address;
             newHandler->state_ = Installing;
-            pthread_create(&newHandler->t_, 0, simulateInterrupt, (void *)(uintptr_t)(ts->handlers_.n_ - 1));
+            EXIT_UNLESS(pthread_create(&newHandler->t_, 0, simulateInterrupt, (void *)(uintptr_t)(ts->handlers_.n_ - 1)) == 0);
         }
-        pthread_mutex_unlock(&ts->handlers_.itemsMutex_);
+        EXIT_UNLESS(pthread_mutex_unlock(&ts->handlers_.itemsMutex_) == 0);
     }
     if (newHandler != 0)
     {
-        assert(pthread_mutex_lock(ts->handlers_.triggerOrDoneMutex_) == 0);
-        int e;
+        EXIT_UNLESS(pthread_mutex_lock(ts->handlers_.triggerOrDoneMutex_) == 0);
+        int e = 0;
         while (newHandler->state_ == Installing)
         {
             e = pthread_cond_wait(&ts->handlers_.doneInterrupts_, ts->handlers_.triggerOrDoneMutex_); // unlocks (allows all triggered handlers to run) then locks triggerOrDoneMutex_
         }
-        pthread_mutex_unlock(ts->handlers_.triggerOrDoneMutex_);
+        assert(e == 0);
+        EXIT_UNLESS(pthread_mutex_unlock(ts->handlers_.triggerOrDoneMutex_) == 0);
     }
     else
     {
@@ -525,7 +534,7 @@ void removeInterruptHandler(uint32_t intId, void (*address)(void))
 
     bool added = false;
     {
-        pthread_mutex_unlock(&ts->handlers_.itemsMutex_);
+        EXIT_UNLESS(pthread_mutex_unlock(&ts->handlers_.itemsMutex_) == 0);
         int i = 0;
         for (; i < ts->handlers_.n_; i++)
         {
@@ -543,7 +552,7 @@ void removeInterruptHandler(uint32_t intId, void (*address)(void))
             }
             ts->handlers_.n_--;
         }
-        pthread_mutex_unlock(&ts->handlers_.itemsMutex_);
+        EXIT_UNLESS(pthread_mutex_unlock(&ts->handlers_.itemsMutex_) == 0);
     }
     if (!added)
     {
@@ -567,101 +576,98 @@ void tslog(char const *s, ...)
 
     TestSystem *ts = self();
     {
-        assert(pthread_mutex_lock(&ts->logMutex_) == 0);
+        EXIT_UNLESS(pthread_mutex_lock(&ts->logMutex_) == 0);
         extend(&ts->log_, sizeof ts->log_.i_[0]);
         ts->log_.i_[ts->log_.n_++] = newString;
-        pthread_mutex_unlock(&ts->logMutex_);
+        EXIT_UNLESS(pthread_mutex_unlock(&ts->logMutex_) == 0);
     }
 }
 
 // test code interface
-TsLog *testIntrinsicsSync(void)
+int triggerPendingInterrupts()
 {
-    printf("Waiting for interrupts to be simulated - ");
     TestSystem *ts = self();
 
-    // trigger interrupts
-    int numberInTranche = 0;
+    int numberHandlersReadyToGo = 0;
+    bool done = false;
     while (1)
     {
-        int numberToSchedule;
-        {
-            assert(pthread_mutex_lock(&ts->scheduled_.mutex_) == 0);
-            numberToSchedule = ts->scheduled_.n_;
-            pthread_mutex_unlock(&ts->scheduled_.mutex_);
-        }
-        if (numberToSchedule == 0) break;
-
         uint32_t id;
         {
-            assert(pthread_mutex_lock(&ts->scheduled_.mutex_) == 0);
+            EXIT_UNLESS(pthread_mutex_lock(&ts->scheduled_.mutex_) == 0);
+            done = ts->scheduled_.n_ == 0;
+            if (done)
+            {
+                EXIT_UNLESS(pthread_mutex_unlock(&ts->scheduled_.mutex_) == 0);
+                break;
+            }
             id = ts->scheduled_.i_[0];
-            pthread_mutex_unlock(&ts->scheduled_.mutex_);
+            for (int i = 1; i < ts->scheduled_.n_; i++)
+            {
+                ts->scheduled_.i_[i - 1] = ts->scheduled_.i_[i];
+            }
+            ts->scheduled_.n_--;
+            EXIT_UNLESS(pthread_mutex_unlock(&ts->scheduled_.mutex_) == 0);
         }
-
-        bool triggerThisTranche = false;
-        bool found = false;
         {
-            assert(pthread_mutex_lock(&ts->handlers_.itemsMutex_) == 0);
-            for (int i = 0; i < ts->handlers_.n_ && !triggerThisTranche; i++)
+            EXIT_UNLESS(pthread_mutex_lock(&ts->handlers_.itemsMutex_) == 0);
+            for (int i = 0; i < ts->handlers_.n_; i++)
             {
                 if (ts->handlers_.i_[i].id_ == id)
                 {
                     if (ts->handlers_.i_[i].state_ == Waiting)
                     {
                         ts->handlers_.i_[i].state_ = Go;
-                        found = true;
-                        if (numberToSchedule == 1)
-                        {
-                            triggerThisTranche = true;
-                        }
-                        break;
+                        numberHandlersReadyToGo++;
                     }
-                    else
-                    {
-                        triggerThisTranche = true; // if it is already triggered the
-                    }
-                    break;
                 }
             }
-            pthread_mutex_unlock(&ts->handlers_.itemsMutex_);
+            EXIT_UNLESS(pthread_mutex_unlock(&ts->handlers_.itemsMutex_) == 0);
         }
+    }
 
-        if (found) // remove from scheduled
+    if (numberHandlersReadyToGo > 0)
+    {
         {
-            numberInTranche++;
-            assert(pthread_mutex_lock(&ts->scheduled_.mutex_) == 0);
-            for (int i = 1; i < ts->scheduled_.n_; i++)
-            {
-                ts->scheduled_.i_[i - 1] = ts->scheduled_.i_[i];
-            }
-            ts->scheduled_.n_--;
-            pthread_mutex_unlock(&ts->scheduled_.mutex_);
+            EXIT_UNLESS(pthread_mutex_lock(ts->handlers_.triggerOrDoneMutex_) == 0);
+            assert(ts->handlers_.numWaiting_ <= ts->handlers_.n_);
+            EXIT_UNLESS(numberHandlersReadyToGo <= ts->handlers_.numWaiting_);
+            ts->handlers_.numWaiting_ -= numberHandlersReadyToGo;
+            EXIT_UNLESS(pthread_cond_broadcast(&ts->handlers_.triggerInterrupts_) == 0);
+            EXIT_UNLESS(pthread_mutex_unlock(ts->handlers_.triggerOrDoneMutex_) == 0);
         }
-        if (triggerThisTranche)
-        {
-            {
-                assert(pthread_mutex_lock(ts->handlers_.triggerOrDoneMutex_) == 0);
-                assert(ts->handlers_.numWaiting_ == ts->handlers_.n_);
-                ts->handlers_.numWaiting_ -= numberInTranche;
-                numberInTranche = 0;
-                pthread_cond_broadcast(&ts->handlers_.triggerInterrupts_);
+    }
+    return numberHandlersReadyToGo;
+}
 
-                int e;
+TsLog *testIntrinsicsSync(void)
+{
+    TR_ENTRY;
+    TestSystem *ts = self();
+
+    printf("Waiting for interrupts to be simulated - ");
+    // trigger interrupts and wait until all are handled
+    int numberOfHandlersTriggered = triggerPendingInterrupts();
+    while (numberOfHandlersTriggered) {
+            {
+                EXIT_UNLESS(pthread_mutex_lock(ts->handlers_.triggerOrDoneMutex_) == 0);
+                int e = 0;
                 assert(ts->handlers_.numWaiting_ <= ts->handlers_.n_);
                 while (ts->handlers_.numWaiting_ != ts->handlers_.n_)
                 {
                     e = pthread_cond_wait(&ts->handlers_.doneInterrupts_, ts->handlers_.triggerOrDoneMutex_); // unlocks (allows all triggered handlers to run) then locks triggerOrDoneMutex_
                 }
-                pthread_mutex_unlock(ts->handlers_.triggerOrDoneMutex_);
+                assert(e == 0);
+                EXIT_UNLESS(pthread_mutex_unlock(ts->handlers_.triggerOrDoneMutex_) == 0);
             }
-        }
+        numberOfHandlersTriggered = triggerPendingInterrupts();
     }
 
     printf("done\n");
+    TR_EXIT(0);
 
     {
-        assert(pthread_mutex_lock(&ts->expected_.mutex_) == 0);
+        EXIT_UNLESS(pthread_mutex_lock(&ts->expected_.mutex_) == 0);
         int numUnfulfilledExpectations = ts->expected_.n_;
         if (numUnfulfilledExpectations != 0)
         {
@@ -690,7 +696,7 @@ TsLog *testIntrinsicsSync(void)
             }
         }
         ts->expected_.n_ = 0;
-        pthread_mutex_unlock(&ts->expected_.mutex_);
+        EXIT_UNLESS(pthread_mutex_unlock(&ts->expected_.mutex_) == 0);
     }
     return &ts->log_; // log cleared by caller
 }
@@ -699,10 +705,10 @@ void testIntrinsicsExpectRead(size_t address, uint32_t value)
 {
     TestSystem *ts = self();
     {
-        assert(pthread_mutex_lock(&ts->expected_.mutex_) == 0);
+        EXIT_UNLESS(pthread_mutex_lock(&ts->expected_.mutex_) == 0);
         extend(&ts->expected_, sizeof ts->expected_.i_[0]);
         ts->expected_.i_[ts->expected_.n_++] = (struct TsExpectedItem){TsExpectedRead, address, value};
-        pthread_mutex_unlock(&ts->expected_.mutex_);
+        EXIT_UNLESS(pthread_mutex_unlock(&ts->expected_.mutex_) == 0);
     }
 }
 
@@ -710,10 +716,10 @@ void testIntrinsicsExpectReadAnyValue(size_t address)
 {
     TestSystem *ts = self();
     {
-        assert(pthread_mutex_lock(&ts->expected_.mutex_) == 0);
+        EXIT_UNLESS(pthread_mutex_lock(&ts->expected_.mutex_) == 0);
         extend(&ts->expected_, sizeof ts->expected_.i_[0]);
         ts->expected_.i_[ts->expected_.n_++] = (struct TsExpectedItem){TsExpectedReadAny, address, 0u};
-        pthread_mutex_unlock(&ts->expected_.mutex_);
+        EXIT_UNLESS(pthread_mutex_unlock(&ts->expected_.mutex_) == 0);
     }
 }
 
@@ -721,10 +727,10 @@ void testIntrinsicsExpectWrite(size_t address, uint32_t value)
 {
     TestSystem *ts = self();
     {
-        assert(pthread_mutex_lock(&ts->expected_.mutex_) == 0);
+        EXIT_UNLESS(pthread_mutex_lock(&ts->expected_.mutex_) == 0);
         extend(&ts->expected_, sizeof ts->expected_.i_[0]);
         ts->expected_.i_[ts->expected_.n_++] = (struct TsExpectedItem){TsExpectedWrite, address, value};
-        pthread_mutex_unlock(&ts->expected_.mutex_);
+        EXIT_UNLESS(pthread_mutex_unlock(&ts->expected_.mutex_) == 0);
     }
 }
 
@@ -732,10 +738,10 @@ void testIntrinsicsExpectWriteAnyValue(size_t address)
 {
     TestSystem *ts = self();
     {
-        assert(pthread_mutex_lock(&ts->expected_.mutex_) == 0);
+        EXIT_UNLESS(pthread_mutex_lock(&ts->expected_.mutex_) == 0);
         extend(&ts->expected_, sizeof ts->expected_.i_[0]);
         ts->expected_.i_[ts->expected_.n_++] = (struct TsExpectedItem){TsExpectedWriteAny, address, 0u};
-        pthread_mutex_unlock(&ts->expected_.mutex_);
+        EXIT_UNLESS(pthread_mutex_unlock(&ts->expected_.mutex_) == 0);
     }
 }
 
@@ -743,7 +749,7 @@ void testIntrinsicsSetMemory(size_t address, uint32_t value)
 {
     TestSystem *ts = self();
     {
-        assert(pthread_mutex_lock(&ts->memory_.mutex_) == 0);
+        EXIT_UNLESS(pthread_mutex_lock(&ts->memory_.mutex_) == 0);
         int i = 0;
         for (; i < ts->memory_.n_; i++)
         {
@@ -758,7 +764,7 @@ void testIntrinsicsSetMemory(size_t address, uint32_t value)
             extend(&ts->memory_, sizeof ts->memory_.i_[0]);
             ts->memory_.i_[ts->memory_.n_++] = (struct TsMemoryItem){address, value};
         }
-        pthread_mutex_unlock(&ts->memory_.mutex_);
+        EXIT_UNLESS(pthread_mutex_unlock(&ts->memory_.mutex_) == 0);
     }
 }
 
@@ -766,10 +772,10 @@ bool testIntrinsicsTriggerInterrupt(uint32_t intId)
 {
     TestSystem *ts = self();
     {
-        assert(pthread_mutex_lock(&ts->scheduled_.mutex_) == 0);
+        EXIT_UNLESS(pthread_mutex_lock(&ts->scheduled_.mutex_) == 0);
         extend(&ts->scheduled_, sizeof ts->scheduled_.i_[0]);
         ts->scheduled_.i_[ts->scheduled_.n_++] = intId;
-        pthread_mutex_unlock(&ts->scheduled_.mutex_);
+        EXIT_UNLESS(pthread_mutex_unlock(&ts->scheduled_.mutex_) == 0);
     }
     return true;
 }
@@ -793,6 +799,11 @@ bool testIntrinsicsTriggerInterruptNamed(char const *s)
     return true;
 }
 
+void testIntrinsicsRunWaiting()
+{
+    (void) triggerPendingInterrupts();
+}
+
 void extend(void *collection, size_t itemSize)
 {
     TsScheduledInterrupts *c = (TsScheduledInterrupts *)collection;
@@ -800,7 +811,8 @@ void extend(void *collection, size_t itemSize)
     if (c->n_ == c->e_)
     {
         int newSize = c->e_ + 4;
-        c->i_ = vm_reallocate(c->i_, newSize * itemSize);
+        void *newCollection = vm_reallocate(c->i_, newSize * itemSize);
+        c->i_ = newCollection;
         c->e_ = newSize;
     }
 }
