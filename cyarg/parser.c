@@ -485,8 +485,6 @@ static ObjExpr* literal(ObjParser* parser, bool canAssign) {
         case TOKEN_TRUE: e = (ObjExpr*) newExprValueLiteral(parser->context, BOOL_VAL(true)); break;
         default: e = NULL;  break;// Unreachable.
     }
-    pushWorkingNode(parser, &e->obj);
-    vm_object_owned(&e->obj);
     WN_EXIT(1);
     return e;
 }
