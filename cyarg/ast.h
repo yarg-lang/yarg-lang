@@ -289,8 +289,8 @@ ObjExprCollectionElement* newExprCollectionElement();
 ObjExprBuiltin* newExprBuiltin(ExprBuiltin fn, int arity);
 ObjExprDot* newExprDot(ObjRoutine* context, const char* name, int nameLength);
 ObjExprSuper* newExprSuper(ObjRoutine* context, const char* name, int nameLength);
-ObjExprTypeLiteral* newExprType(ExprTypeLiteral type);
-ObjExprTypeStruct* newExprTypeStruct();
+ObjExprTypeLiteral* newExprType(ObjRoutine* context, ExprTypeLiteral type);
+ObjExprTypeStruct* newExprTypeStruct(ObjRoutine* context);
 
 ObjStmt* pushNewStmt(ObjRoutine* context, ObjType type, int line);
 ObjStmt* pushNewStmtDeclaration(ObjRoutine* context, ObjType type, const char* name, int nameLength, int line);

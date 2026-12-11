@@ -101,7 +101,9 @@ void popWorkingNode(ObjParser* parser) {
 }
 
 void popNBehindTopWorkingNode(ObjParser* parser, size_t count) {
+    WN_ENTRY;
     popNBehindTop(parser->context, count);
+    WN_EXIT(-count);
 }
 
 typedef ObjExpr* (*AstParseFn)(ObjParser* parser, bool canAssign);
@@ -472,7 +474,9 @@ static ObjExpr* call(ObjParser* parser, bool canAssign) {
 }
 
 static ObjExpr* string(ObjParser* parser, bool canAssign) {
+    WN_ENTRY;
     ObjExpr* e = (ObjExpr*) newExprStringLiteral(parser->context, parser->previous.start + 1, parser->previous.length - 2);
+    WN_EXIT(1);
     return e;
 }
 
@@ -485,8 +489,6 @@ static ObjExpr* literal(ObjParser* parser, bool canAssign) {
         case TOKEN_TRUE: e = (ObjExpr*) newExprValueLiteral(parser->context, BOOL_VAL(true)); break;
         default: e = NULL;  break;// Unreachable.
     }
-    pushWorkingNode(parser, &e->obj);
-    vm_object_owned(&e->obj);
     WN_EXIT(1);
     return e;
 }
@@ -543,8 +545,6 @@ static ObjStmtFieldDeclaration* fieldStmt(ObjParser* parser) {
         type = (ObjExpr*) typeExpression(parser);
     } else {
         type = (ObjExpr*) newExprValueNil(parser->context);
-        pushWorkingNode(parser, (Obj*)type);
-        vm_object_owned(&type->obj);
     }
 
     ObjExpr* offset = NULL;
@@ -552,8 +552,6 @@ static ObjStmtFieldDeclaration* fieldStmt(ObjParser* parser) {
         offset = expression(parser);
     } else {
         offset = (ObjExpr*) newExprValueNil(parser->context);
-        pushWorkingNode(parser, (Obj*)offset);
-        vm_object_owned(&offset->obj);
     }
 
     consume(parser, TOKEN_IDENTIFIER, "Expect name of field.");
@@ -571,9 +569,7 @@ static ObjExprTypeStruct* structExpression(ObjParser* parser) {
     WN_ENTRY;
     consume(parser, TOKEN_LEFT_BRACE, "Expect '{' to start struct type.");
 
-    ObjExprTypeStruct* struct_declaration = newExprTypeStruct();
-    pushWorkingNode(parser, (Obj*)struct_declaration);
-    vm_object_owned(&struct_declaration->expr.obj);
+    ObjExprTypeStruct* struct_declaration = newExprTypeStruct(parser->context);
 
     while (!check(parser, TOKEN_RIGHT_BRACE)) {
         ObjStmtFieldDeclaration* field = fieldStmt(parser);
@@ -624,23 +620,21 @@ static ObjExpr* type(ObjParser* parser, bool canAssign) {
         } else {
             switch (parser->previous.type) {
             case TOKEN_ANY: expression = (ObjExpr*) newExprValueNil(parser->context); break;
-            case TOKEN_BOOL: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_BOOL); break;
-            case TOKEN_INT8: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_INT8); break;
-            case TOKEN_UINT8: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_UINT8); break;
-            case TOKEN_INT16: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_INT16); break;
-            case TOKEN_UINT16: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_UINT16); break;
-            case TOKEN_INT32: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_INT32); break;
-            case TOKEN_UINT32: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_UINT32); break;
-            case TOKEN_INT64: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_INT64); break;
-            case TOKEN_UINT64: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_UINT64); break;
-            case TOKEN_MACHINE_FLOAT64: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_MFLOAT64); break;
+            case TOKEN_BOOL: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_BOOL); break;
+            case TOKEN_INT8: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_INT8); break;
+            case TOKEN_UINT8: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_UINT8); break;
+            case TOKEN_INT16: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_INT16); break;
+            case TOKEN_UINT16: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_UINT16); break;
+            case TOKEN_INT32: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_INT32); break;
+            case TOKEN_UINT32: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_UINT32); break;
+            case TOKEN_INT64: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_INT64); break;
+            case TOKEN_UINT64: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_UINT64); break;
+            case TOKEN_MACHINE_FLOAT64: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_MFLOAT64); break;
             case TOKEN_STRUCT:  break;
-            case TOKEN_INT: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_INT); break;
-            case TOKEN_TYPE_STRING: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_STRING); break;
+            case TOKEN_INT: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_INT); break;
+            case TOKEN_TYPE_STRING: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_STRING); break;
             default: expression = NULL; // Unreachable
             }
-            pushWorkingNode(parser, (Obj*)expression);
-            vm_object_owned(&expression->obj);
         }
         consumeCollectionIndex(parser, expression);
 
@@ -890,6 +884,8 @@ static ObjExpr* number(ObjParser* parser, bool canAssign) {
                 WN_EXIT(0);
                 return 0;
             }
+            WN_EXIT(1);
+            return &val->expr;
         } else {
             errorAtCurrent(parser, "misformed number");
             WN_EXIT(0);
@@ -922,8 +918,6 @@ static ObjExpr* address(ObjParser* parser, bool canAssign) {
     uint64_t value = strtoNum(hex_digit_start, hex_digit_len, 16);
 
     ObjExpr* val = (ObjExpr*) newExprValueLiteral(parser->context, ADDRESS_VAL(value));
-    pushWorkingNode(parser, &val->obj);
-    vm_object_owned(&val->obj);
     WN_EXIT(1);
     return val;
 }
@@ -1133,28 +1127,24 @@ static ObjExpr* typeExpression(ObjParser* parser) {
             expression = (ObjExpr*) structExpression(parser);
         } else {
             switch (parser->previous.type) {
-            case TOKEN_MACHINE_FLOAT64: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_MFLOAT64); break;
-            case TOKEN_INT8: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_INT8); break;
-            case TOKEN_UINT8: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_UINT8); break;
-            case TOKEN_INT16: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_INT16); break;
-            case TOKEN_UINT16: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_UINT16); break;
-            case TOKEN_INT32: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_INT32); break;
-            case TOKEN_UINT32: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_UINT32); break;
-            case TOKEN_INT64: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_INT64); break;
-            case TOKEN_UINT64: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_UINT64); break;
-            case TOKEN_BOOL: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_BOOL); break;
-            case TOKEN_TYPE_STRING: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_STRING); break;
+            case TOKEN_MACHINE_FLOAT64: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_MFLOAT64); break;
+            case TOKEN_INT8: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_INT8); break;
+            case TOKEN_UINT8: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_UINT8); break;
+            case TOKEN_INT16: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_INT16); break;
+            case TOKEN_UINT16: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_UINT16); break;
+            case TOKEN_INT32: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_INT32); break;
+            case TOKEN_UINT32: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_UINT32); break;
+            case TOKEN_INT64: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_INT64); break;
+            case TOKEN_UINT64: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_UINT64); break;
+            case TOKEN_BOOL: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_BOOL); break;
+            case TOKEN_TYPE_STRING: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_STRING); break;
             case TOKEN_ANY: expression = (ObjExpr*) newExprValueNil(parser->context); break;
             case TOKEN_STRUCT:  break;
-            case TOKEN_INT: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_INT); break;
+            case TOKEN_INT: expression = (ObjExpr*) newExprType(parser->context, EXPR_TYPE_LITERAL_INT); break;
             default:
                 errorAtCurrent(parser, "Invalid type in expression.");
                 WN_EXIT(0);
                 return 0;
-            }
-            if (expression) {
-                pushWorkingNode(parser, &expression->obj);
-                vm_object_owned(&expression->obj);
             }
         }
     }
