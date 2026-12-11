@@ -73,7 +73,6 @@ Value receiveSyncGroup(ObjSyncGroup* group) {
 
     bool wait_complete = false;
     while (!wait_complete && num_channels > 0) {
-        wait_complete = false;
         vm_mutex_enter_blocking(&group->group_lock);
         for (size_t i = 0; i < num_channels; i++) {
             Value channelVal = arrayElement(group->channel_array_val, i);
