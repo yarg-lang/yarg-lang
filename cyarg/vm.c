@@ -151,6 +151,7 @@ void initVMMemory(void) {
 
     memset(&vm, 0, sizeof(VM));
 
+    vm_mutex_init(&vm.env);
     vm_mutex_init(&vm.mem);
     vm_heap_init(&vm.mem);
     vm_objects_init(&vm.mem);
