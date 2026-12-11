@@ -131,7 +131,7 @@ ObjExprValueLiteral* newExprValueLiteral(ObjRoutine* routine, Value value) {
     TR_ENTRY;
     ObjExprValueLiteral* lit = ALLOCATE_OBJ(ObjExprValueLiteral, OBJ_EXPR_VALUE_LITERAL);
     push(routine, IMPL_OBJ_VAL(lit));
-    vm_object_owned(&lit->expr.obj);
+    vm_value_owned(&lit->value);
     lit->value = value;
     TR_EXIT(0);
     RS_EXIT(1);
@@ -153,6 +153,7 @@ ObjExprValueLiteral* newExprStringLiteral(ObjRoutine* routine, const char* str, 
     ObjExprValueLiteral* string = ALLOCATE_OBJ(ObjExprValueLiteral, OBJ_EXPR_VALUE_LITERAL);
     push(routine, IMPL_OBJ_VAL(string));
     string->value = STRING_VAL(copyStringWithEscapes(str, strLength));
+    vm_value_owned(&string->value);
     vm_object_owned(&string->expr.obj);
     TR_EXIT(0);
     RS_EXIT(1);
@@ -168,6 +169,8 @@ ObjExprValueLiteral* newExprNumberFromCint(ObjRoutine* routine, int constant) {
     int_set_i(constant, AS_INT(lit->value));
     AS_BIG_SMALL_INT(lit->value).literal_ = true;
     AS_INT(lit->value)->literal_ = true;
+    vm_value_owned(&lit->value);
+    vm_object_owned(&lit->expr.obj);
     pop1(routine);
     TR_EXIT(0);
     RS_EXIT(0);
@@ -186,6 +189,8 @@ ObjExprValueLiteral* newExprNumberFromCstring(ObjRoutine* routine, const char* s
     AS_BIG_SMALL_INT(val->value).literal_ = true;
     AS_INT(val->value)->literal_ = true;
 
+    vm_value_owned(&val->value);
+    vm_object_owned(&val->expr.obj);
     pop1(routine);
     TR_EXIT(0);
     RS_EXIT(0);
@@ -200,6 +205,8 @@ ObjExprValueLiteral* newExprNumberFromCuint64(ObjRoutine* routine, uint64_t numb
     allocateIntValueFromCuint64(&lit->value, number);
     AS_BIG_SMALL_INT(lit->value).literal_ = true;
     AS_INT(lit->value)->literal_ = true;
+    vm_value_owned(&lit->value);
+    vm_object_owned(&lit->expr.obj);
     pop1(routine);
     TR_EXIT(0);
     RS_EXIT(0);
