@@ -37,7 +37,7 @@
 //  - yarg binary files (returned as uint8[])
 //  - text files (returned as string)
 // Both are suitable input to load().
-bool readYargSourceBuiltin(ObjRoutine* routine, int argCount) {
+static bool readYargSourceBuiltin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     if (argCount != 1) {
@@ -84,7 +84,7 @@ bool readYargSourceBuiltin(ObjRoutine* routine, int argCount) {
 //  - yarg binary files (returned as uint8[])
 //  - text files (returned as string)
 // Both are suitable input to load().
-bool readYargROMSourceBuiltin(ObjRoutine* routine, int argCount) {
+static bool readYargROMSourceBuiltin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     if (argCount != 2) {
@@ -145,7 +145,7 @@ bool readYargROMSourceBuiltin(ObjRoutine* routine, int argCount) {
     return true;
 }
 
-bool compileBuiltin(ObjRoutine* routine, int argCount) {
+static bool compileBuiltin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     if (argCount != 1) {
@@ -185,7 +185,7 @@ static Value resultPair(Value error, Value result) {
     return resultValue;
 }
 
-bool loadBuiltin(ObjRoutine* routine, int argCount) {
+static bool loadBuiltin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     if (argCount != 1) {
@@ -243,7 +243,7 @@ bool loadBuiltin(ObjRoutine* routine, int argCount) {
     return true;
 }
 
-bool makeChannelBuiltin(ObjRoutine* routine, int argCount) {
+static bool makeChannelBuiltin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     if (argCount >= 2) {
@@ -281,7 +281,7 @@ bool makeChannelBuiltin(ObjRoutine* routine, int argCount) {
     }
 }
 
-bool sendChannelBuiltin(ObjRoutine* routine, int argCount) {
+static bool sendChannelBuiltin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     if (argCount != 2) {
@@ -311,7 +311,7 @@ bool sendChannelBuiltin(ObjRoutine* routine, int argCount) {
     return true;
 }
 
-bool shareChannelBuiltin(ObjRoutine* routine, int argCount) {
+static bool shareChannelBuiltin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     if (argCount != 2) {
@@ -340,7 +340,7 @@ bool shareChannelBuiltin(ObjRoutine* routine, int argCount) {
     return true;
 }
 
-bool cpeekBuiltin(ObjRoutine* routine, int argCount) {
+static bool cpeekBuiltin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     if (argCount != 1) {
@@ -367,7 +367,7 @@ bool cpeekBuiltin(ObjRoutine* routine, int argCount) {
     return true;
 }
 
-bool makeSyncGroupBuiltin(ObjRoutine* routine, int argCount) {
+static bool makeSyncGroupBuiltin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     if (argCount != 1) {
@@ -409,7 +409,7 @@ bool makeSyncGroupBuiltin(ObjRoutine* routine, int argCount) {
     return true;
 }
 
-bool makeRoutineBuiltin(ObjRoutine* routine, int argCount) {
+static bool makeRoutineBuiltin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     if (argCount != 1) {
@@ -442,7 +442,7 @@ bool makeRoutineBuiltin(ObjRoutine* routine, int argCount) {
     }
 }
 
-bool resumeBuiltin(ObjRoutine* routine, int argCount) {
+static bool resumeBuiltin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     if (argCount < 1 || argCount > 2) {
@@ -482,7 +482,7 @@ bool resumeBuiltin(ObjRoutine* routine, int argCount) {
     return ok;
 }
 
-bool startBuiltin(ObjRoutine* routine, int argCount) {
+static bool startBuiltin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     if (argCount < 1 || argCount > 2) {
@@ -516,7 +516,7 @@ bool startBuiltin(ObjRoutine* routine, int argCount) {
     return ok;
 }
 
-bool receiveBuiltin(ObjRoutine* routine, int argCount) {
+static bool receiveBuiltin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     if (argCount != 1) {
@@ -556,7 +556,7 @@ bool receiveBuiltin(ObjRoutine* routine, int argCount) {
     }
 }
 
-bool peekBuiltin(ObjRoutine* routine, int argCount) {
+static bool peekBuiltin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
 
@@ -595,7 +595,7 @@ bool peekBuiltin(ObjRoutine* routine, int argCount) {
     return true;
 }
 
-bool lenBuiltin(ObjRoutine* routine, int argCount) {
+static bool lenBuiltin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     if (argCount != 1) {
@@ -618,7 +618,7 @@ bool lenBuiltin(ObjRoutine* routine, int argCount) {
     }
 }
 
-bool pinBuiltin(ObjRoutine* routine, int argCount) {
+static bool pinBuiltin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     if (argCount != 1) {
@@ -675,7 +675,7 @@ bool pinBuiltin(ObjRoutine* routine, int argCount) {
     }
 }
 
-Value createPointerAndTarget(ObjRoutine* routine, const ObjConcreteYargType* targetType) {
+static Value createPointerAndTarget(ObjRoutine* routine, const ObjConcreteYargType* targetType) {
     RS_ENTRY;
     TR_ENTRY;
 
@@ -790,7 +790,7 @@ static bool new_Builtin(ObjRoutine* routine, int argCount) {
     return false;
 }
 
-bool uint64Builtin(ObjRoutine* routine, int argCount) {
+static bool uint64Builtin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     Value arg = peek(routine, 0);
@@ -859,7 +859,7 @@ bool uint64Builtin(ObjRoutine* routine, int argCount) {
     return false;
 }
 
-bool int64Builtin(ObjRoutine* routine, int argCount) {
+static bool int64Builtin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     Value arg = peek(routine, 0);
@@ -928,7 +928,7 @@ bool int64Builtin(ObjRoutine* routine, int argCount) {
     return false;
 }
 
-bool uint32Builtin(ObjRoutine* routine, int argCount) {
+static bool uint32Builtin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     Value arg = peek(routine, 0);
@@ -997,7 +997,7 @@ bool uint32Builtin(ObjRoutine* routine, int argCount) {
     return false;
 }
 
-bool int32Builtin(ObjRoutine* routine, int argCount) {
+static bool int32Builtin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     Value arg = peek(routine, 0);
@@ -1066,7 +1066,7 @@ bool int32Builtin(ObjRoutine* routine, int argCount) {
     return false;
 }
 
-bool uint16Builtin(ObjRoutine* routine, int argCount) {
+static bool uint16Builtin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     Value arg = peek(routine, 0);
@@ -1135,7 +1135,7 @@ bool uint16Builtin(ObjRoutine* routine, int argCount) {
     return false;
 }
 
-bool int16Builtin(ObjRoutine* routine, int argCount) {
+static bool int16Builtin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     Value arg = peek(routine, 0);
@@ -1204,7 +1204,7 @@ bool int16Builtin(ObjRoutine* routine, int argCount) {
     return false;
 }
 
-bool uint8Builtin(ObjRoutine* routine, int argCount) {
+static bool uint8Builtin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     Value arg = peek(routine, 0);
@@ -1273,7 +1273,7 @@ bool uint8Builtin(ObjRoutine* routine, int argCount) {
     return false;
 }
 
-bool int8Builtin(ObjRoutine* routine, int argCount) {
+static bool int8Builtin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     Value arg = peek(routine, 0);
@@ -1342,7 +1342,7 @@ bool int8Builtin(ObjRoutine* routine, int argCount) {
     return false;
 }
 
-bool intBuiltin(ObjRoutine* routine, int argCount) {
+static bool intBuiltin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     Value arg = peek(routine, 0);
@@ -1412,7 +1412,7 @@ bool intBuiltin(ObjRoutine* routine, int argCount) {
     return true;
 }
 
-bool floatBuiltin(ObjRoutine* routine, int argCount) {
+static bool floatBuiltin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     Value arg = peek(routine, 0);
@@ -1467,7 +1467,7 @@ bool floatBuiltin(ObjRoutine* routine, int argCount) {
     return true;
 }
 
-bool stringBuiltin(ObjRoutine* routine, int argCount) {
+static bool stringBuiltin(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
     TR_ENTRY;
     Value arg = peek(routine, 0);
