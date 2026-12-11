@@ -1,10 +1,6 @@
 #ifndef cyarg_routine_h
 #define cyarg_routine_h
 
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
-
 #include "value.h"
 
 #include <inttypes.h>
