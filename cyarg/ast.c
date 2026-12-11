@@ -132,6 +132,7 @@ ObjExprValueLiteral* newExprValueLiteral(ObjRoutine* routine, Value value) {
     ObjExprValueLiteral* lit = ALLOCATE_OBJ(ObjExprValueLiteral, OBJ_EXPR_VALUE_LITERAL);
     push(routine, IMPL_OBJ_VAL(lit));
     vm_value_owned(&lit->value);
+    vm_object_owned(&lit->expr.obj);
     lit->value = value;
     TR_EXIT(0);
     RS_EXIT(1);

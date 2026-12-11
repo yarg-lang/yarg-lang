@@ -101,7 +101,9 @@ void popWorkingNode(ObjParser* parser) {
 }
 
 void popNBehindTopWorkingNode(ObjParser* parser, size_t count) {
+    WN_ENTRY;
     popNBehindTop(parser->context, count);
+    WN_EXIT(-count);
 }
 
 typedef ObjExpr* (*AstParseFn)(ObjParser* parser, bool canAssign);
