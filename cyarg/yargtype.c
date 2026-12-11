@@ -189,6 +189,7 @@ bool is_nil_assignable_type(const ObjConcreteYargType* type) {
             case TypeUint64:
             case TypeStruct:
             case TypeAddress:
+            case TypeImplementationObj:
                 return false;
             case TypeString:
             case TypeClass:
@@ -200,7 +201,6 @@ bool is_nil_assignable_type(const ObjConcreteYargType* type) {
             case TypePointer:
             case TypeMap:
             case TypeYargType:
-            case TypeImplementationObj:
 
             // TODO: reconsider if Array should be nil-assignable
             case TypeArray:
