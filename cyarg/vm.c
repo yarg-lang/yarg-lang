@@ -55,23 +55,30 @@ void pinnedRoutine8(void) { vmPinnedRoutineHandler(8); }
 void pinnedRoutine9(void) { vmPinnedRoutineHandler(9); }
 
 bool installPinnedRoutine(ObjRoutine* pinnedRoutine, uintptr_t* address) {
+    vm_mutex_enter_blocking(&vm.env);
+
     for (size_t i = 0; i < MAX_PINNED_ROUTINES; i++) {
         if (vm.pinnedRoutines[i] == NULL) {
             vm.pinnedRoutines[i] = pinnedRoutine;
             *address = (uintptr_t)vm.pinnedRoutineHandlers[i];
+            vm_mutex_exit(&vm.env);
             return true;
         }
     }
+    vm_mutex_exit(&vm.env);
     return false;
 }
 
 bool removePinnedRoutine(uintptr_t address) {
+    vm_mutex_enter_blocking(&vm.env);
     for (size_t i = 0; i < MAX_PINNED_ROUTINES; i++) {
         if (vm.pinnedRoutineHandlers[i] == (PinnedRoutineHandler)address) {
             vm.pinnedRoutineHandlers[i] = NULL;
+            vm_mutex_exit(&vm.env);
             return true;
         }
     }
+    vm_mutex_exit(&vm.env);
     return false;
 }
 
