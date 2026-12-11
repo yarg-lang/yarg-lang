@@ -1,10 +1,6 @@
 #ifndef cyarg_routine_h
 #define cyarg_routine_h
 
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
-
 #include "value.h"
 
 #include <inttypes.h>
@@ -26,6 +22,7 @@ typedef struct CallFrame CallFrame;
 
 void initRoutine(ObjRoutine* routine);
 ObjRoutine* newRoutine();
+void gc_freeRoutine(ObjRoutine* routine);
 void freeRoutine(ObjRoutine* routine);
 void resetRoutine(ObjRoutine* routine);
 

@@ -25,6 +25,7 @@ void reportErrors(Value errors) {
     for (size_t i = 0; i < cardinality; i++) {
         Value error = arrayElement(errors, i);
         fprintf(stderr, "%s\n", AS_CSTRING(error));
+        vm_value_owned(&error);
     }
 }
 
@@ -46,11 +47,10 @@ int bootstrapHostedFile(const char* path) {
     vmHost.exitCode = EX_OK;
 
     ObjString* pathString = copyString(path, (int) strlen(path));
-    tempRootPush(STRING_VAL(pathString));
-
     InterpretResult result = bootScript(pathString);
+    vm_object_owned(&pathString->obj);
 
-    tempRootPop();
+    TR_EXIT(0);
     if (result == INTERPRET_RUNTIME_ERROR) {
         reportErrors(vm.core0.error);
         TR_EXIT(0);
@@ -64,11 +64,9 @@ int bootstrapHostedFile(const char* path) {
 int compileFile(const char* path, const char* outputPath) {
 
     ObjString* pathString = copyString(path, (int) strlen(path));
-    tempRootPush(STRING_VAL(pathString));
 
     Value compilerResult;
     InterpretResult result = compileScript(pathString, &compilerResult);
-    tempRootPush(compilerResult);
 
     Value compileErrors = structField(compilerResult, 0);
     Value compilerResultClosure = structField(compilerResult, 1);
@@ -86,19 +84,20 @@ int compileFile(const char* path, const char* outputPath) {
         }
     }
 
-    tempRootPop();
-    tempRootPop();
+    vm_value_owned(&compilerResultClosure);
+    vm_value_owned(&compileErrors);
+    vm_value_owned(&compilerResult);
+    vm_object_owned(&pathString->obj);
+
     return exitCode;
 }
 
 int disassembleFile(const char* path) {
 
     ObjString* pathString = copyString(path, (int)strlen(path));
-    tempRootPush(STRING_VAL(pathString));
 
     Value compilerResult;
     InterpretResult result = compileScript(pathString, &compilerResult);
-    tempRootPush(compilerResult);
 
     Value compileErrors = structField(compilerResult, 0);
     Value compilerResultClosure = structField(compilerResult, 1);
@@ -127,7 +126,10 @@ int disassembleFile(const char* path) {
         vm_free(source);
     }
 
-    tempRootPop();
-    tempRootPop();
+    vm_value_owned(&compilerResultClosure);
+    vm_value_owned(&compileErrors);
+    vm_value_owned(&compilerResult);
+    vm_object_owned(&pathString->obj);
+
     return returnCode;
 }

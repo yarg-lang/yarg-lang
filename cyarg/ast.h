@@ -272,8 +272,8 @@ typedef struct {
 
 ObjAst* newObjAst();
 
-ObjExprValueLiteral* newExprValueLiteral(Value value);
-ObjExpr* newExprValueNil(void);
+ObjExprValueLiteral* newExprValueLiteral(ObjRoutine* routine, Value value);
+ObjExpr* newExprValueNil(ObjRoutine* routine);
 ObjExprValueLiteral* newExprStringLiteral(ObjRoutine* context, const char* str, int strLength);
 ObjExprValueLiteral* newExprNumberFromCint(ObjRoutine* context, int constant);
 ObjExprValueLiteral* newExprNumberFromCstring(ObjRoutine* context, const char* str, int strLength);

@@ -37,14 +37,14 @@
  *
  * If the Obj instance should not be deleted, it should be present in a global visible to markRoots()
  *
- * The globals are notably the language stack, some VM state, and the 'temporary root'
- * stack accessible throughout the VM.
+ * The globals are notably the language stack, some VM state.
  *
  * Since any call allocating memory can trigger the GC, objects constructed via multiple allocation calls
- * often need care in storage during this phase. Commonly either push()'d onto the
- * language stack, or tempRootPush()'d onto the temporary root stack. Note that a partially constructed object
- * must be safe to free, and object allocation zero's the whole memory cell as a convenience for this
- * 
+ * often need care in storage during this phase. Objects are set as owned as soon as possible after creation
+ * to ensure that they are eligible for GC. Though this is only done once they are attaced to a global root.
+ * Note that a partially constructed object must be safe to free, and object allocation zero's the whole
+ * memory cell as a convenience for this
+ *
  * An external heap implementation (../external/o1heap) is used to provide O(1) allocation,
  * but it can be switched out (see heap.h & .c), for example to use c stdlib based
  * memory debug and analysis tools.
@@ -53,7 +53,11 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#define ALLOCATE_OBJ(type, objectType) (type*)vm_object_alloc(sizeof (type), objectType)
+#define vm_object_owned(OBJ) gc_own_object((OBJ)) // tell the GCr that the obj is now owned and is eligible for GC
+
 typedef struct ObjString ObjString;
+typedef struct Value Value;
 
 typedef enum {
     OBJ_BOUND_METHOD,
@@ -112,7 +116,8 @@ typedef enum {
     OBJ_EXPR_TYPE,
     OBJ_EXPR_TYPE_STRUCT,
     OBJ_EXPR_TYPE_INDEXED_COLLECTION,
-    OBJ_INT
+    OBJ_INT,
+    OBJ_INVALID
 } ObjType;
 
 typedef struct Obj Obj;
@@ -120,13 +125,14 @@ typedef struct Obj Obj;
 typedef struct Obj {
     ObjType type;
     bool isMarked;
+    bool isOwned;
     Obj* next;
 } Obj;
 
-#define ALLOCATE_OBJ(type, objectType) \
-    (type*)vm_object_alloc(sizeof(type), objectType)
-
-Obj* vm_object_alloc(size_t size, ObjType type);
+Obj *vm_object_alloc(size_t size, ObjType type);                // create a local object, it won’t be GCd until vm_object_own() is called
+void vm_object_alloc_owned(Obj **, size_t size, ObjType type);  // create an object owned by another GCd object, it will be GCd when the owner is GCd
+void vm_value_owned(Value const *);                             // check if the value holds an object then tell the GCr that it and its type are now owned and are eligible for GC
+void vm_object_unowned(Obj *);                                  // tell the GCr that the obj (e.g. interred string) is in use and ineligible for GC
 
 ObjString* objectToString(const Obj* value);
 
