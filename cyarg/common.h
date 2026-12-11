@@ -19,4 +19,7 @@ void fatalVMError(const char* format, ...);
 #define DEBUG_ONLY(stmt) (stmt)
 #endif
 
+// convenience for always exiting in an error case.
+#define EXIT_UNLESS(expr) ((expr) ? (void)0 : fatalVMError("EXIT_UNLESS %s:%d failed at EXIT_UNLESS(" #expr ")", __FILE__, __LINE__))
+
 #endif
