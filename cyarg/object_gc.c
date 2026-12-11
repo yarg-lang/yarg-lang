@@ -116,6 +116,7 @@ void gc_objects(size_t newSize) {
 }
 
 void markObject(Obj* object) {
+    assert(((uintptr_t) object & 7) == 0);
     if (object == NULL) return;
     if (object->isMarked) return;
 
@@ -163,6 +164,7 @@ static void markRoots() {
 static void traceReferences() {
     while (vm_objects.grayCount > 0) {
         Obj* object = vm_objects.grayStack[--vm_objects.grayCount];
+        assert(((uintptr_t) object & 7) == 0);
         blackenObject(object);
     }
 }
