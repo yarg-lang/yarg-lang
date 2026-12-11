@@ -541,8 +541,6 @@ static ObjStmtFieldDeclaration* fieldStmt(ObjParser* parser) {
         type = (ObjExpr*) typeExpression(parser);
     } else {
         type = (ObjExpr*) newExprValueNil(parser->context);
-        pushWorkingNode(parser, (Obj*)type);
-        vm_object_owned(&type->obj);
     }
 
     ObjExpr* offset = NULL;
@@ -550,8 +548,6 @@ static ObjStmtFieldDeclaration* fieldStmt(ObjParser* parser) {
         offset = expression(parser);
     } else {
         offset = (ObjExpr*) newExprValueNil(parser->context);
-        pushWorkingNode(parser, (Obj*)offset);
-        vm_object_owned(&offset->obj);
     }
 
     consume(parser, TOKEN_IDENTIFIER, "Expect name of field.");
@@ -920,8 +916,6 @@ static ObjExpr* address(ObjParser* parser, bool canAssign) {
     uint64_t value = strtoNum(hex_digit_start, hex_digit_len, 16);
 
     ObjExpr* val = (ObjExpr*) newExprValueLiteral(parser->context, ADDRESS_VAL(value));
-    pushWorkingNode(parser, &val->obj);
-    vm_object_owned(&val->obj);
     WN_EXIT(1);
     return val;
 }
