@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <time.h>
 #include <string.h>
+#include <assert.h>
 
 #include "common.h"
 #include "object.h"
@@ -116,12 +117,25 @@ bool irq_remove_handlerNative(ObjRoutine* routine, int argCount) {
 
 bool clockNative(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
-    if (argCount != 0) {
-        runtimeError(routine, "Expected 0 arguments but got %d.", argCount);
+    TR_ENTRY;
+    if (argCount != 0 && argCount != 1) {
+        runtimeError(routine, "Expected 0 or 1 arguments but got %d.", argCount);
         return false;
     }
 
-    push(routine, SIZE_T_UI_VAL(clock() / CLOCKS_PER_SEC));
+    if (argCount == 0) {
+        push(routine, SIZE_T_UI_VAL(clock() / CLOCKS_PER_SEC));
+    } else {
+	size_t mul, div;
+        if (CLOCKS_PER_SEC >= 1000) {
+            mul = 1; div = CLOCKS_PER_SEC / 1000;
+        } else {
+            push(routine, SIZE_T_UI_VAL(clock() * (1000 / CLOCKS_PER_SEC)));
+            mul = 1000 / CLOCKS_PER_SEC; div = 1;
+        }
+        push(routine, SIZE_T_UI_VAL(clock() * mul / div));
+    }
+    TR_EXIT(0);
     RS_EXIT(1);
     return true;
 }
@@ -173,6 +187,7 @@ bool stdin_getsNative(ObjRoutine* routine, int argCount) {
     }
     ObjString *s = copyString(buffer, (int) length);
     push(routine, STRING_VAL(s));
+    vm_object_owned(&s->obj);
     TR_EXIT(0);
     RS_EXIT(1);
     return true;
@@ -290,9 +305,10 @@ bool host_argnNative(ObjRoutine* routine, int argCount) {
         return false;
     }
 
+    TR_EXIT(0); // don’t care if copyString() returns an owned or unowned Obj
     ObjString *s = copyString(vmHost.argv[index], (int) strlen(vmHost.argv[index]));
     push(routine, STRING_VAL(s));
-    TR_EXIT(0);
+    vm_object_owned(&s->obj);
     RS_EXIT(1);
     return true;
 }
@@ -429,6 +445,7 @@ bool vm_xip_string_nodeNative(ObjRoutine* routine, int argCount) {
 
     Value stringVal = cstring_val(string);
     push(routine, stringVal);
+    vm_value_owned(&stringVal);
 
     TR_EXIT(0);
     RS_EXIT(1);
