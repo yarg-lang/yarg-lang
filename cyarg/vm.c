@@ -315,7 +315,7 @@ static InterpretResult callValue(ObjRoutine* routine, Value callee, int argCount
     } else if (IS_BUILTIN(callee)) {
         BuiltinFun builtin = AS_BUILTIN(callee);
         if (builtin(routine, argCount)) {
-            popNBehindTop(routine, argCount + 1);
+            popNBehindTop(routine, argCount);
             return INTERPRET_OK;
         } else {
             return INTERPRET_RUNTIME_ERROR;
@@ -1823,3 +1823,4 @@ void binaryIntBoolOp(ObjRoutine* routine, char const *op)
     }
     push(routine, BOOL_VAL(r));
 }
+//
