@@ -559,12 +559,7 @@ static bool receiveBuiltin(ObjRoutine* routine, int argCount) {
         ok = true;
     }
     else if (IS_ROUTINE(targetVal)) {
-        Value v;
         ok = receiveFromRoutine(routine, AS_ROUTINE(targetVal));
-        if (ok) {
-            push(routine, v);
-            vm_value_owned(&v);
-        }
     }
     else if (IS_SYNCGROUP(targetVal)) {
         push(routine, receiveSyncGroup(AS_SYNCGROUP(targetVal)));
@@ -774,7 +769,6 @@ static bool new_Builtin(ObjRoutine* routine, int argCount) {
             RS_EXIT(1);
             return true;
         }
-
         case TypeMap: {
             // TODO: revisit if maps become value types.
             if (isSupportedMapKeyType(AS_YARGTYPE(typeToCreate))) {
