@@ -683,6 +683,7 @@ Value op_len(ObjRoutine* context) {
     
     Value result;
     allocateIntValueFromCuint64(&result, length);
+    vm_value_owned(&result);
 
     return result;
 }

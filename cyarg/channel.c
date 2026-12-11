@@ -39,6 +39,7 @@ ObjChannelContainer* newChannel(ObjRoutine* routine, size_t capacity) {
     TR_ENTRY;
     ObjChannelContainer* channel = ALLOCATE_OBJ(ObjChannelContainer, OBJ_CHANNELCONTAINER);
     push(routine, IMPL_OBJ_VAL(channel));
+    vm_object_owned(&channel->obj);
     channel->overflow = false;
 
     channel->buffer = ALLOCATE(Value, capacity);
@@ -54,7 +55,6 @@ ObjChannelContainer* newChannel(ObjRoutine* routine, size_t capacity) {
     snprintf(name, 24, "/yarg%p", channel);
     channel->access = sem_open(name, O_CREAT, S_IRUSR | S_IWUSR, 0);
     if (channel->access == SEM_FAILED) {
-        pop1(routine);
         runtimeError(routine, "Semaphore open failed.");
         TR_EXIT(0);
         RS_EXIT(0);
@@ -62,9 +62,8 @@ ObjChannelContainer* newChannel(ObjRoutine* routine, size_t capacity) {
     }
     EXIT_UNLESS(sem_trywait(channel->access) == -1 && errno == EAGAIN);
 #endif
-    pop1(routine);
     TR_EXIT(0);
-    RS_EXIT(0);
+    RS_EXIT(1);
     return channel;
 }
 
@@ -91,14 +90,16 @@ static void channelMutexEnter(ObjChannelContainer* channel) {
 static void channelMutexLeave(ObjChannelContainer* channel) {
     vm_mutex_exit(channel->lock_access);
 }
- 
+
 void markChannel(ObjChannelContainer* channel) {
     if (channel->buffer != 0) {
+        channelMutexEnter((ObjChannelContainer*)channel);
         size_t cursor = readCursor(channel);
         for (int i = 0; i < channel->occupied; i++) {
             markValue(channel->buffer[cursor]);
             cursor = (cursor + 1) % channel->bufferSize;
         }
+        channelMutexLeave((ObjChannelContainer*)channel);
     }
 }
 
@@ -110,6 +111,7 @@ ObjString* channelToString(const ObjChannelContainer* channel) {
     for (int i = 0; i < channel->occupied; i++) {
         ObjString* valueStr = valueToString(channel->buffer[cursor]);
         snprintf(buffer + string_cursor, sizeof(buffer) - string_cursor, "%s", valueStr->chars);
+        vm_object_owned(&valueStr->obj);
         string_cursor = strlen(buffer);
         if (i < channel->occupied - 1) {
             snprintf(buffer + string_cursor, sizeof(buffer) - string_cursor, ", ");
@@ -147,6 +149,7 @@ Value collectFromChannel(ObjChannelContainer* channel) {
     channelMutexEnter(channel);
     size_t cursor = readCursor(channel);
     result = channel->buffer[cursor];
+    assert(channel->occupied > 0);
     channel->occupied--;
     channel->overflow = false;
     channelMutexLeave(channel);
@@ -196,7 +199,9 @@ Value peekChannel(ObjChannelContainer* channel) {
     Value result = NIL_VAL;
 
     if (channel->occupied > 0) {
+        channelMutexEnter((ObjChannelContainer*)channel);
         result = channel->buffer[readCursor(channel)];
+        channelMutexLeave((ObjChannelContainer*)channel);
     }
 
     return result;

@@ -11,17 +11,21 @@
 #include "chunk.h"
 #include "memory.h"
 #include "object.h"
+#include "object_gc.h"
 #include "object_gc_impl.h"
 #include "yargobject.h"
 #include "scanner.h"
 #include "routine.h"
 #include "packed_containers.h"
 #include "yargstructtype.h"
-#include "vm.h"
+#include "vm.h" // only for initstring
+
+typedef struct Compiler Compiler;
 
 #if DEBUG_GC_TEMP_TRACKING
-#define CC_ENTRY size_t _cc_entry_ = routineStackSize(current->context)
-#define CC_EXIT(EX) do { assert(routineStackSize(current->context) == _cc_entry_ + EX); } while(0)
+void ccExit(Compiler *c, size_t entry, int ex);
+#define CC_ENTRY size_t _cc_entry_ = current->context->stackTopIndex
+#define CC_EXIT(EX) ccExit(current, _cc_entry_, EX)
 #else
 #define CC_ENTRY
 #define CC_EXIT(EX) do {} while(0)
@@ -89,6 +93,7 @@ static void initCompiler(Compiler* compiler, FunctionType type, ObjString* name,
     current = compiler;
 
     compiler->function = newFunction();
+    vm_object_owned(&compiler->function->obj);
 
     if (type != TYPE_SCRIPT) {
         current->function->fName = name;
@@ -103,6 +108,7 @@ static void initCompiler(Compiler* compiler, FunctionType type, ObjString* name,
     } else {
         local->name = vm.emptyString;
     }
+    vm_object_owned(&local->name->obj);
     TR_EXIT(0);
     RS_EXIT(0);
 }
@@ -132,6 +138,7 @@ static void errorAt(const char* location, const char* message) {
 
     ObjString* errorString = takeString(buffer, (int) bufferLength - 1);
     appendToDynamicObjArray(&current->errors, (Obj*)errorString);
+    vm_object_owned(&errorString->obj);
 }
 
 static void errorAtValue(Value location, const char* message) {
@@ -139,6 +146,7 @@ static void errorAtValue(Value location, const char* message) {
 
     ObjString* locationString = valueAsSourceString(location);
     push(current->context, STRING_VAL(locationString));
+    vm_object_owned(&locationString->obj);
     errorAt(locationString->chars, message);
     pop1(current->context);
 }
@@ -737,6 +745,7 @@ static void generateExprCollectionInit(ObjExprCollectionInitializer* collection)
             ObjExpr* element = (ObjExpr*)newExprNumberFromCint(current->context, i);
             push(current->context, IMPL_OBJ_VAL((Obj*)element));
             generateExpr(element);
+            vm_object_owned(&element->obj);
             generateExpr((ObjExpr*)item_or_pair);
             emitByte(OP_SET_ELEMENT);
             pop1(current->context);
@@ -1286,53 +1295,83 @@ static void generateStmt(ObjStmt* stmt) {
         case OBJ_STMT_EXPRESSION:
             generateExpr(((ObjStmtExpression*)stmt)->expression);
             emitByte(OP_POP);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_PRINT:
             generateExpr(((ObjStmtExpression*)stmt)->expression);
             emitByte(OP_PRINT);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_ERROR:
             generateExpr(((ObjStmtExpression*)stmt)->expression);
             emitByte(OP_ERROR);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_POKE:
             generateStmtPoke((ObjStmtPoke*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_VARDECLARATION:
             generateVarDeclaration((ObjStmtVarDeclaration*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_PLACEDECLARATION:
             generatePlaceDeclaration((ObjStmtPlaceDeclaration*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_BLOCK:
             generateStmtBlock((ObjStmtBlock*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_IF:
             generateStmtIf((ObjStmtIf*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_FUNDECLARATION:
             generateStmtFunDeclaration((ObjStmtFunDeclaration*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_WHILE:
             generateStmtWhile((ObjStmtWhile*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_YIELD:
             generateStmtYield((ObjStmtExpression*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_RETURN:
             generateStmtReturn((ObjStmtExpression*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_FOR:
             generateStmtFor((ObjStmtFor*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_CLASSDECLARATION:
             generateStmtClassDeclaration((ObjStmtClassDeclaration*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         case OBJ_STMT_FIELDDECLARATION:
             generateStmtFieldDeclaration((ObjStmtFieldDeclaration*)stmt);
+        CC_EXIT(0);
+        TR_EXIT(0);
             break;
         default:
-            return; // Unexpected
+            break; // Unexpected
     }
     TR_EXIT(0);
     CC_EXIT(0);
@@ -1374,33 +1413,36 @@ Value compile(ObjRoutine* routine) {
     RS_ENTRY;
     TR_ENTRY;
     Value source = peek(routine, 0);
-
     ObjScanner* scanner = newScanner(AS_STRING(source));
     push(routine, IMPL_OBJ_VAL((Obj*)scanner));
+    vm_object_owned((Obj *)scanner);
 
     ObjAst* ast = newObjAst();
     push(routine, IMPL_OBJ_VAL((Obj*)ast));
+    vm_object_owned(&ast->obj);
 
     ObjParser* parser = newParser(routine, ast, scanner);
     push(routine, IMPL_OBJ_VAL((Obj*)parser));
+    vm_object_owned((Obj *)parser);
 
-    struct Compiler compiler;
+    Compiler compiler;
     initCompiler(&compiler, TYPE_SCRIPT, NULL, routine);
 
     Value parseErrors = parse(routine);
-    push(routine, parseErrors);
     if (IS_NIL(parseErrors)) {
         generate(ast->statements);
     }
 
     Value errors = duplicateAsValueArray(&compiler.errors);
     push(routine, errors);
-    
+    vm_value_owned(&errors);
+
     ObjFunction* function = endCompiler();
     push(routine, FUNCTION_VAL(function));
 
     Value result = allocValueStructPair("errors", "result");
     push(routine, result);
+    vm_value_owned(&result);
 
     if (!IS_NIL(parseErrors)) {
         setStructField(result, 0, parseErrors);
@@ -1413,9 +1455,10 @@ Value compile(ObjRoutine* routine) {
         setStructField(result, 1, FUNCTION_VAL(function));
     }
 
-    popN(routine, 7);
+    popNBehindTop(routine, 5); // function, errors, parser, ast, scanner
+
     TR_EXIT(0);
-    RS_EXIT(0);
+    RS_EXIT(1);
     return result;
 }
 
@@ -1432,5 +1475,11 @@ void markCompilerRoots() {
         }
 
         compiler = compiler->enclosing;
+    }
+}
+
+void ccExit(Compiler *c, size_t entry, int ex) {
+    if (c->context->stackTopIndex != entry + ex) {
+        entry=entry;
     }
 }
