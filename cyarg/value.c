@@ -315,21 +315,26 @@ static ObjString* arrayToString(Value arrayVal) {
     char buffer[1024];
     ObjString* typeStr = valueToString(YARGTYPE_VAL(arrayType));
     snprintf(buffer, sizeof(buffer), "%s:[", typeStr->chars);
+    vm_object_owned(&typeStr->obj);
+
     size_t cursor = strlen(buffer);
     for (int i = 0; i < arrayType->cardinality; i++) {
         Value element = arrayElement(arrayVal, i);
-        tempRootPush(element);
         ObjString* candidate = valueToString(element);
+        vm_value_owned(&element);
         snprintf(buffer + cursor, sizeof(buffer) - cursor, "%s", candidate->chars);
+        vm_object_owned(&candidate->obj);
+
         cursor = strlen(buffer);
         if (i < arrayType->cardinality - 1) {
             snprintf(buffer + cursor, sizeof(buffer) - cursor, ", ");
             cursor = strlen(buffer);
         }
-        tempRootPop();
     }
     snprintf(buffer + cursor, sizeof(buffer) - cursor, "]");
-    return copyString(buffer, (int)strlen(buffer));
+    ObjString *s = copyString(buffer, (int)strlen(buffer));
+    TR_EXIT(1);
+    return s;
 }
 
 static ObjString* pointerToString(Value ptrVal) {
@@ -339,7 +344,6 @@ static ObjString* pointerToString(Value ptrVal) {
 
     Value targetType = ptrType->target_type ? YARGTYPE_VAL(ptrType->target_type) : NIL_VAL;
     ObjString* targetTypeStr = valueToString(targetType);
-    tempRootPush(STRING_VAL(targetTypeStr));
 
     size_t string_length = targetTypeStr->length;
     string_length += DECIMAL_DIGITS_BOUND(uintptr_t) + 4; // "<*%s:%p>"
@@ -348,7 +352,8 @@ static ObjString* pointerToString(Value ptrVal) {
     snprintf(chars, string_length + 1, "<*%s:%p>", targetTypeStr->chars, ptr->loc);
 
     ObjString* result = takeString(chars, (int) strlen(chars));
-    tempRootPop();
+    vm_object_owned(&targetTypeStr->obj);
+    TR_EXIT(1);
     return result;
 }
 
@@ -360,20 +365,22 @@ static ObjString* structToString(Value stVal) {
     size_t cursor = strlen(buffer);
     for (size_t i = 0; i < structType->field_count; i++) {
         Value f = structField(stVal, i);
-        tempRootPush(f);
         ObjString* fieldStr = valueToString(f);
-        tempRootPush(STRING_VAL(fieldStr));
+        vm_value_owned(&f);
+
         if (i == structType->field_count - 1) {
             snprintf(buffer + cursor, sizeof(buffer) - cursor, "%s ", fieldStr->chars);
         } else {
             snprintf(buffer + cursor, sizeof(buffer) - cursor, "%s; ", fieldStr->chars);
         }
         cursor = strlen(buffer);
-        tempRootPop();
-        tempRootPop();
+        vm_object_owned(&fieldStr->obj);
     }
+    TR_EXIT(0);
     snprintf(buffer + cursor, sizeof(buffer) - cursor, "}");
-    return copyString(buffer, (int)strlen(buffer));
+    ObjString *s = copyString(buffer, (int)strlen(buffer));
+    TR_EXIT(1);
+    return s;
 }
 
 

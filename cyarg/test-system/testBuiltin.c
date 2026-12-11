@@ -169,8 +169,7 @@ bool interruptBuiltin(ObjRoutine *routine, int argCount) {
 
 bool syncBuiltin(ObjRoutine *routine, int argCount)
 {
-    RS_ENTRY;
-    TR_ENTRY;
+    TR_ENTRY;RS_ENTRY;
     TsLog *log = testIntrinsicsSync();
 
     Value resultArrayVal = allocValueArray(log->n_);
@@ -180,7 +179,8 @@ bool syncBuiltin(ObjRoutine *routine, int argCount)
         // log entries created with vm_(re)alloc, so we can take ownership.
         ObjString *s = takeString(log->i_[i], (int)strlen(log->i_[i]));
         setArrayElement(resultArrayVal, i, STRING_VAL(s));
-        TR_EXIT(0);
+        vm_object_owned(&s->obj);
+        TR_EXIT(2);
     }
     vm_free(log->i_);
     log->i_ = NULL;
@@ -188,6 +188,7 @@ bool syncBuiltin(ObjRoutine *routine, int argCount)
     log->e_ = 0;
 
     push(routine, resultArrayVal);
+    vm_value_owned(&resultArrayVal);
 
     TR_EXIT(0);
     RS_EXIT(1);
