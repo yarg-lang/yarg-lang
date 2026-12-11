@@ -217,12 +217,14 @@ bool resumeRoutine(ObjRoutine* routine, ObjRoutine* target, size_t argCount) {
         target->result = pop(target);
         Value resultValue = resultPair(NIL_VAL, target->result);
         push(routine, resultValue);
+        vm_value_owned(&resultValue);
         TR_EXIT(1);
         RS_EXIT(1);
         return true;
     } else {
         Value resultValue = resultPair(target->error, NIL_VAL);
         push(routine, resultValue);
+        vm_value_owned(&resultValue);
         TR_EXIT(1);
         RS_EXIT(1);
         return true;
@@ -318,12 +320,14 @@ bool receiveFromRoutine(ObjRoutine* routine, ObjRoutine* target) {
     if (target->state == EXEC_CLOSED || target->state == EXEC_SUSPENDED) {
         Value resultValue = resultPair(NIL_VAL, target->result);
         push(routine, resultValue);
+        vm_value_owned(&resultValue);
         TR_EXIT(1);
         RS_EXIT(1);
         return true;
     } else if (target->state == EXEC_ERROR) {
         Value resultValue = resultPair(target->error, NIL_VAL);
         push(routine, resultValue);
+        vm_value_owned(&resultValue);
         TR_EXIT(1);
         RS_EXIT(1);
         return true;
