@@ -765,7 +765,7 @@ static bool new_Builtin(ObjRoutine* routine, int argCount) {
             RS_EXIT(1);
             return true;
         }
-        case TypeArray:
+        case TypeArray: {
             // TODO: revisit when arrays become value types.
             Value v = defaultValue(typeToCreate);
             push(routine, v);
@@ -773,6 +773,7 @@ static bool new_Builtin(ObjRoutine* routine, int argCount) {
             TR_EXIT(0);
             RS_EXIT(1);
             return true;
+        }
 
         case TypeMap: {
             // TODO: revisit if maps become value types.
