@@ -245,12 +245,14 @@ void markVMRoots(void) {
         markObject((Obj*)vm.pinnedRoutines[i]);
     }
 
-    markObject((Obj*)vm.libraryPath);
-    keyValueStoreMark(&vm.globals);
+    // todo - replace with xip strings - they need not be GCd but still need to be in the string store
     markObject((Obj*)vm.initString);
     markObject((Obj*)vm.thisString);
     markObject((Obj*)vm.superString);
     markObject((Obj*)vm.emptyString);
+    markObject((Obj*)vm.libraryPath);
+    
+    keyValueStoreMark(&vm.globals);
 }
 
 bool callfn(ObjRoutine* routine, ObjClosure* closure, int argCount) {
@@ -1302,7 +1304,6 @@ InterpretResult run(ObjRoutine* routine) {
                 printf("poke 0x%08lx, 0x%08zx\n", nominal_address, val);
 #endif
                 popN(routine, 2);
-
                 break;
             }
             case OP_JUMP: {
@@ -1421,7 +1422,7 @@ InterpretResult run(ObjRoutine* routine) {
 
                 ObjClass* subclass = AS_CLASS(peek(routine, 0));
                 keyValueStoreAddAll(&AS_CLASS(superclass)->methods, &subclass->methods);
-                pop(routine); // Subclass.
+                pop1(routine); // Subclass.
                 break;
             }
             case OP_METHOD:
@@ -1568,7 +1569,8 @@ static void bindBootstrapCode(const char* name, size_t nameLength, const uint8_t
     }
 }
 
-static void bindBootstrapScript(const char* name, size_t nameLength, const uint8_t code[], size_t codeLength, ObjString* script, size_t constantIndex) {
+static void bindBootstrapScript(const char* name, size_t nameLength, const uint8_t code[], size_t codeLength,
+                                ObjString* script, size_t constantIndex) {
     bindBootstrapCode(name, nameLength, code, codeLength);
     uint8_t constant = addConstant(&vm.bootFunction.chunk, STRING_VAL(script));
     assert(constant == vm.bootFunction.chunk.code[constantIndex]);
