@@ -472,7 +472,9 @@ static ObjExpr* call(ObjParser* parser, bool canAssign) {
 }
 
 static ObjExpr* string(ObjParser* parser, bool canAssign) {
+    WN_ENTRY;
     ObjExpr* e = (ObjExpr*) newExprStringLiteral(parser->context, parser->previous.start + 1, parser->previous.length - 2);
+    WN_EXIT(1);
     return e;
 }
 
@@ -884,6 +886,8 @@ static ObjExpr* number(ObjParser* parser, bool canAssign) {
                 WN_EXIT(0);
                 return 0;
             }
+            WN_EXIT(1);
+            return &val->expr;
         } else {
             errorAtCurrent(parser, "misformed number");
             WN_EXIT(0);
