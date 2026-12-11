@@ -44,6 +44,7 @@ int op_return(ObjRoutine* routine, CallFrame* frame);
 void op_close_upvalues(ObjRoutine* routine);
 bool startRoutine(ObjRoutine* context, ObjRoutine* target, size_t argCount);
 bool receiveFromRoutine(ObjRoutine* context, ObjRoutine* target);
+void op_error(ObjRoutine* routine);
 
 void routineNewFrame(ObjRoutine* routine, ObjClosure* closure, int argCount);
 ObjUpvalue* routineCaptureFrameUpvalue(ObjRoutine* routine, uint8_t frameIndex);

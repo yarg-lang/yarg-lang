@@ -291,6 +291,21 @@ bool receiveFromRoutine(ObjRoutine* routine, ObjRoutine* target) {
     }
 }
 
+void op_error(ObjRoutine* routine) {
+    Value errorValue = peek(routine, 0);
+    if (IS_NIL(errorValue)) {
+        runtimeError(routine, "Error: a non-nil value is required for error.");
+    } else if (IS_UNIFORMARRAY(errorValue)) {
+        // for now special case an array of errors
+        routine->state = EXEC_ERROR;
+        routine->error = peek(routine, 0);
+
+        resetRoutine(routine);
+    } else {
+        runtimeError(routine, "Error: %s", valueToString(errorValue)->chars);
+    }
+}
+
 ValueCell* frameSlot(ObjRoutine* routine, CallFrame* frame, size_t index) {
     RS_ENTRY;
 
