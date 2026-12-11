@@ -621,7 +621,7 @@ static ObjExpr* type(ObjParser* parser, bool canAssign) {
             expression = (ObjExpr*) structExpression(parser);
         } else {
             switch (parser->previous.type) {
-            case TOKEN_ANY: expression = (ObjExpr*) newExprValueNil(parser->context); break;
+            case TOKEN_ANY: expression = (ObjExpr*) newExprValueNil(parser->context); popWorkingNode(parser); break;
             case TOKEN_BOOL: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_BOOL); break;
             case TOKEN_INT8: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_INT8); break;
             case TOKEN_UINT8: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_UINT8); break;
@@ -1142,7 +1142,7 @@ static ObjExpr* typeExpression(ObjParser* parser) {
             case TOKEN_UINT64: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_UINT64); break;
             case TOKEN_BOOL: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_BOOL); break;
             case TOKEN_TYPE_STRING: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_STRING); break;
-            case TOKEN_ANY: expression = (ObjExpr*) newExprValueNil(parser->context); break;
+            case TOKEN_ANY: expression = (ObjExpr*) newExprValueNil(parser->context); popWorkingNode(parser); break;
             case TOKEN_STRUCT:  break;
             case TOKEN_INT: expression = (ObjExpr*) newExprType(EXPR_TYPE_LITERAL_INT); break;
             default:
