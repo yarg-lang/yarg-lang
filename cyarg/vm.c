@@ -118,7 +118,7 @@ void fatalVMError(const char* format, ...) {
     vfprintf(stderr, format, args);
     va_end(args);
 
-    PRINTERR("fatal VM error\n");
+    PRINTERR("\nfatal VM error\n");
     exit(5);
 }
 
