@@ -31,6 +31,7 @@ static Value nativeArgument(ObjRoutine* routine, size_t argCount, size_t argumen
 
 bool irq_add_shared_handlerNative(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
+    TR_ENTRY;
 
     Value numVal = nativeArgument(routine, argCount, 0);
     Value address = nativeArgument(routine, argCount, 1);
@@ -68,12 +69,14 @@ bool irq_add_shared_handlerNative(ObjRoutine* routine, int argCount) {
 #endif
 
     push(routine, NIL_VAL);
+    TR_EXIT(0);
     RS_EXIT(1);
     return true;
 }
 
 bool irq_remove_handlerNative(ObjRoutine* routine, int argCount) {
     RS_ENTRY;
+    TR_ENTRY;
 
     Value numVal = nativeArgument(routine, argCount, 0);
     Value address = nativeArgument(routine, argCount, 1);
@@ -105,6 +108,7 @@ bool irq_remove_handlerNative(ObjRoutine* routine, int argCount) {
 
     removePinnedRoutine(isrRoutine);
     push(routine, NIL_VAL);
+    TR_EXIT(0);
     RS_EXIT(1);
     return true;
 }
