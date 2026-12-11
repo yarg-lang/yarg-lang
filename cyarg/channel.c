@@ -50,7 +50,9 @@ ObjChannelContainer* newChannel(ObjRoutine* routine, size_t capacity) {
     vm_mutex_init(&channel->lock);
     channel->lock_access = &channel->lock;
 #ifdef CYARG_PTHREADS_SYNC
-    channel->access = sem_open("/semaphore", O_CREAT, S_IRUSR | S_IWUSR, 0);
+    char name[24];
+    snprintf(name, 24, "/yarg%p", channel);
+    channel->access = sem_open(name, O_CREAT, S_IRUSR | S_IWUSR, 0);
     if (channel->access == SEM_FAILED) {
         pop1(routine);
         runtimeError(routine, "Semaphore open failed.");
@@ -58,6 +60,7 @@ ObjChannelContainer* newChannel(ObjRoutine* routine, size_t capacity) {
         RS_EXIT(0);
         return NULL;
     }
+    EXIT_UNLESS(sem_trywait(channel->access) == -1 && errno == EAGAIN);
 #endif
     pop1(routine);
     TR_EXIT(0);
@@ -68,7 +71,7 @@ ObjChannelContainer* newChannel(ObjRoutine* routine, size_t capacity) {
 void gc_freeChannelObject(ObjChannelContainer* channel) {
     vm_mutex_deinit(&channel->lock);
 #ifdef CYARG_PTHREADS_SYNC    
-    sem_close(channel->access);
+    EXIT_UNLESS(sem_close(channel->access) == 0);
 #endif
 
     gc_free(channel->buffer);
@@ -134,7 +137,7 @@ void sendChannel(ObjChannelContainer* channel, Value data) {
     channelMutexLeave(channel);
 
 #ifdef CYARG_PTHREADS_SYNC
-    sem_post(channel->access);
+    EXIT_UNLESS(sem_post(channel->access) == 0);
 #endif
 }
 
@@ -159,7 +162,7 @@ Value receiveChannel(ObjChannelContainer* channel) {
         tight_loop_contents();
     }
 #elif defined(CYARG_PTHREADS_SYNC)
-    sem_wait(channel->access);
+    EXIT_UNLESS(sem_wait(channel->access) == 0);
 #else
 #error "No channel synchronization implementation for this build."
 #endif
@@ -182,7 +185,7 @@ bool shareChannel(ObjChannelContainer* channel, Value data) {
 
 #ifdef CYARG_PTHREADS_SYNC
     if (!result) {
-        sem_post(channel->access);
+        EXIT_UNLESS(sem_post(channel->access) == 0);
     }
 #endif
 
