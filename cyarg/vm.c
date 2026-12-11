@@ -1042,6 +1042,10 @@ InterpretResult run(ObjRoutine* routine) {
                     push(routine, result);
                     vm_value_owned(&result);
 
+                    vm_object_owned(vm_object_alloc(sizeof (Obj), OBJ_INVALID)); // force GC
+                    result.as.obj=result.as.obj;
+                    structVal=structVal;
+
                 } else if (IS_INT(peek(routine, 0))) {
                     Value i = pop(routine);
                     Int *b = AS_INT(i);
