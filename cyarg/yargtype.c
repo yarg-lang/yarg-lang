@@ -474,31 +474,35 @@ bool isSupportedMapKeyType(const ObjConcreteYargType* type) {
 }
 
 static ObjString* typeLiteralToString(const ObjConcreteYargType* type) {
+    TR_ENTRY;
+    ObjString* result = NULL;
     if (type == NULL) {
-        return copyString("any", 3);
+        result = copyString("any", 3);
+        TR_EXIT(0);
+        return result;
     }
 
     switch (type->yt) {
-        case TypeBool: return copyString("bool", 4);
-        case TypeDouble: return copyString("mfloat64", 8);
-        case TypeInt: return copyString("int", 3);
-        case TypeInt8: return copyString("int8", 4);
-        case TypeUint8: return copyString("uint8", 5);
-        case TypeInt16: return copyString("int16", 5);
-        case TypeUint16: return copyString("uint16", 6);
-        case TypeInt32: return copyString("int32", 5);
-        case TypeUint32: return copyString("uint32", 6);
-        case TypeInt64: return copyString("int64", 5);
-        case TypeUint64: return copyString("uint64", 6);
-        case TypeAddress: return copyString("address", 7);
-        case TypeString: return copyString("string", 6);
-        case TypeClass: return copyString("Class", 5);
-        case TypeInstance: return copyString("Instance", 8);
-        case TypeFunction: return copyString("Function", 8);
-        case TypeRoutine: return copyString("Routine", 7);
-        case TypeChannel: return copyString("Channel", 7);
-        case TypeSyncGroup: return copyString("SyncGroup", 9);
-        case TypeYargType: return copyString("Type", 4);
+        case TypeBool: result = copyString("bool", 4); break;
+        case TypeDouble: result = copyString("mfloat64", 8); break;
+        case TypeInt: result = copyString("int", 3); break;
+        case TypeInt8: result = copyString("int8", 4); break;
+        case TypeUint8: result = copyString("uint8", 5); break;
+        case TypeInt16: result = copyString("int16", 5); break;
+        case TypeUint16: result = copyString("uint16", 6); break;
+        case TypeInt32: result = copyString("int32", 5); break;
+        case TypeUint32: result = copyString("uint32", 6); break;
+        case TypeInt64: result = copyString("int64", 5); break;
+        case TypeUint64: result = copyString("uint64", 6); break;
+        case TypeAddress: result = copyString("address", 7); break;
+        case TypeString: result = copyString("string", 6); break;
+        case TypeClass: result = copyString("Class", 5); break;
+        case TypeInstance: result = copyString("Instance", 8); break;
+        case TypeFunction: result = copyString("Function", 8); break;
+        case TypeRoutine: result = copyString("Routine", 7); break;
+        case TypeChannel: result = copyString("Channel", 7); break;
+        case TypeSyncGroup: result = copyString("SyncGroup", 9); break;
+        case TypeYargType: result = copyString("Type", 4); break;
         case TypeArray: {
             const ObjConcreteYargTypeArray* array = (const ObjConcreteYargTypeArray*) type;
             ObjString* typeStr = typeLiteralToString(array->element_type);
@@ -509,9 +513,9 @@ static ObjString* typeLiteralToString(const ObjConcreteYargType* type) {
             } else {
                 snprintf(buffer, sizeof(buffer), "%s[]", typeStr->chars);
             }
-            ObjString* result = copyString(buffer, (int)strlen(buffer));
+            result = copyString(buffer, (int)strlen(buffer));
             tempRootPop();
-            return result;
+            break;
         }
         case TypeStruct: {
             const ObjConcreteYargTypeStruct* st = (const ObjConcreteYargTypeStruct*) type;
@@ -526,7 +530,8 @@ static ObjString* typeLiteralToString(const ObjConcreteYargType* type) {
                 tempRootPop();
             }
             snprintf(buffer + cursor, sizeof(buffer) - cursor, "}");
-            return copyString(buffer, (int)strlen(buffer));
+            result = copyString(buffer, (int)strlen(buffer));
+            break;
         }
         case TypePointer: {
             const ObjConcreteYargTypePointer* st = (const ObjConcreteYargTypePointer*) type;
@@ -534,9 +539,9 @@ static ObjString* typeLiteralToString(const ObjConcreteYargType* type) {
             tempRootPush(STRING_VAL(typeStr));
             char buffer[128];
             snprintf(buffer, sizeof(buffer), "*%s", typeStr->chars);
-            ObjString* result = copyString(buffer, (int)strlen(buffer));
+            result = copyString(buffer, (int)strlen(buffer));
             tempRootPop();
-            return result;
+            break;
         }
         case TypeMap: {
             const ObjConcreteYargTypeMap* mt = (const ObjConcreteYargTypeMap*) type;
@@ -546,18 +551,22 @@ static ObjString* typeLiteralToString(const ObjConcreteYargType* type) {
             tempRootPush(STRING_VAL(keyTypeStr));
             char buffer[128];
             snprintf(buffer, sizeof(buffer), "%s[%s]", typeStr->chars, keyTypeStr->chars);
-            ObjString* result = copyString(buffer, (int)strlen(buffer));
+            result = copyString(buffer, (int)strlen(buffer));
             tempRootPop();
             tempRootPop();
-            return result;
+            break;
         }
         default: {
-            return copyString("Unknown", 7);
+            result = copyString("Unknown", 7);
+            break;
         }
     }
+    TR_EXIT(0);
+    return result;
 }
 
 ObjString* typeToString(const ObjConcreteYargType* type) {
+    TR_ENTRY;
     ObjString* literalStr = typeLiteralToString(type);
     tempRootPush(STRING_VAL(literalStr));
     ObjString* prefix = copyString("Type:", 5);
@@ -565,6 +574,7 @@ ObjString* typeToString(const ObjConcreteYargType* type) {
     ObjString* result = concatenateStrings(prefix, literalStr);
     tempRootPop();
     tempRootPop();
+    TR_EXIT(0);
     return result;
 }
 
