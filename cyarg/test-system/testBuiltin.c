@@ -22,6 +22,9 @@
 #include "../yargobject.h"
 #include "../packed_containers.h"
 
+#include <assert.h>
+#include <time.h>
+
 static bool setBuiltin(ObjRoutine *, int);
 static bool readBuiltin(ObjRoutine *, int);
 static bool writeBuiltin(ObjRoutine *, int);
