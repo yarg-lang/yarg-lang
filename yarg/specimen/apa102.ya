@@ -67,8 +67,8 @@ fun apa102_init(pixel_count, gpio_tx, gpio_clk, pio_num, sm_num, offset) {
     // STATUS_SEL: 0
     // STATUS_N: 0
     uint32 execctrl
-    execctrl = local_write_masked(execctrl, (offset + apa102_wrap_target) << PIO_SM_EXECCTRL_WRAP_BOTTOM_LSB, PIO_SM_EXECCTRL_WRAP_BOTTOM_BITS)
-    execctrl = local_write_masked(execctrl, (offset + apa102_wrap) << PIO_SM_EXECCTRL_WRAP_TOP_LSB, PIO_SM_EXECCTRL_WRAP_TOP_BITS)
+    execctrl = local_write_masked(execctrl, uint32(offset + apa102_wrap_target) << PIO_SM_EXECCTRL_WRAP_BOTTOM_LSB, PIO_SM_EXECCTRL_WRAP_BOTTOM_BITS)
+    execctrl = local_write_masked(execctrl, uint32(offset + apa102_wrap) << PIO_SM_EXECCTRL_WRAP_TOP_LSB, PIO_SM_EXECCTRL_WRAP_TOP_BITS)
 
     // SHIFTCTRL:
     // FJOIN_RX: 0
@@ -86,9 +86,9 @@ fun apa102_init(pixel_count, gpio_tx, gpio_clk, pio_num, sm_num, offset) {
 
     // CLKDIV
     // INT and FRAC to achieve apa102freq
-    var uint32 sm_target_freq = apa102freq * apa102_cycles_per_bit
-    var uint32 sys_clock_hz = c_clock_get_hz(clock_sys)
-    var uint32 clkdiv_int_target = sys_clock_hz / sm_target_freq
+    var uint32 sm_target_freq = uint32(apa102freq * apa102_cycles_per_bit)
+    var uint32 sys_clock_hz = uint32(c_clock_get_hz(clock_sys))
+    var uint32 clkdiv_int_target = uint32(sys_clock_hz / sm_target_freq)
     uint32 clkdiv_frac_target = 0
     if (clkdiv_int_target != 0) {
         clkdiv_frac_target = ((256 * sys_clock_hz) - (256 * sm_target_freq * clkdiv_int_target)) / sm_target_freq
@@ -105,10 +105,11 @@ fun apa102_init(pixel_count, gpio_tx, gpio_clk, pio_num, sm_num, offset) {
 
 fun apa102_show_pixels(channel, pio_num, sm_num) {
 
+    var location = pin(apa102_pixels)
     // configure
     poke dma.channel[channel].trans_count, len(apa102_pixels)
-    poke dma.channel[channel].read_addr, apa102_pixels
-    poke dma.channel[channel].write_addr, pio[pio_num].txf[sm_num]
+    poke dma.channel[channel].read_addr, location
+    poke dma.channel[channel].write_addr, pin(pio[pio_num].txf[sm_num])
 
     reg_write_masked(dma.channel[channel].al1_ctrl, 0x10, 0x10) // increment read addr
     reg_write_masked(dma.channel[channel].al1_ctrl, 0x8, 0xc) // 32 bit
@@ -121,9 +122,9 @@ fun apa102_show_pixels(channel, pio_num, sm_num) {
 }
 
 fun apa102_set_pixel(index, rgb, brightness) {
-    apa102_pixels[index + 1] = local_write_masked(apa102_pixels[index + 1], 0b111 << 29, 0b111 << 29)
-    apa102_pixels[index + 1] = local_write_masked(apa102_pixels[index + 1], (uint32(brightness) & 0x1f) << 24, 0b11111 << 24)
-    apa102_pixels[index + 1] = local_write_masked(apa102_pixels[index + 1], uint32(rgb[0]), 0xff)
-    apa102_pixels[index + 1] = local_write_masked(apa102_pixels[index + 1], uint32(rgb[1]) << 8, 0xff << 8)
-    apa102_pixels[index + 1] = local_write_masked(apa102_pixels[index + 1], uint32(rgb[2]) << 16, 0xff << 16)
+    apa102_pixels[index + 1] = local_write_masked(apa102_pixels[index + 1], uint32(0b111) << uint32(29), uint32(0b111) << uint32(29))
+    apa102_pixels[index + 1] = local_write_masked(apa102_pixels[index + 1], (uint32(brightness) & 0x1f) << uint32(24), uint32(0b11111) << uint32(24))
+    apa102_pixels[index + 1] = local_write_masked(apa102_pixels[index + 1], uint32(rgb[0]), uint32(0xff))
+    apa102_pixels[index + 1] = local_write_masked(apa102_pixels[index + 1], uint32(rgb[1]) << uint32(8), uint32(0xff) << uint32(8))
+    apa102_pixels[index + 1] = local_write_masked(apa102_pixels[index + 1], uint32(rgb[2]) << uint32(16), uint32(0xff) << uint32(16))
 }
