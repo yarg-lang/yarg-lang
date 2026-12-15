@@ -7,6 +7,8 @@
 #include <pico/sync.h>
 #elif defined(CYARG_PTHREADS_SYNC)
 #include <pthread.h>
+#include <assert.h>
+#include <errno.h>
 #else
 #error "No platform mutex implementation defined."
 #endif
@@ -39,7 +41,10 @@ void vm_mutex_enter_blocking(vm_mutex* cs) {
 #if defined(CYARG_PICO_SDK_SYNC)
     critical_section_enter_blocking(cs);
 #elif defined(CYARG_PTHREADS_SYNC)
-    EXIT_UNLESS(pthread_mutex_lock(cs) == 0);
+    int result = pthread_mutex_lock(cs);
+    assert(result != EINVAL);
+    assert(result != EDEADLK);
+    EXIT_UNLESS(result == 0);
 #else
     #error "No platform critical section implementation defined."
 #endif
