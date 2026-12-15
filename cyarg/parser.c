@@ -316,10 +316,6 @@ static uint64_t strtoNum(const char* literal, int length, int radix) {
 
 static ObjExpr* namedVariable(ObjParser* parser, Token name, bool canAssign) {
     WN_ENTRY;
-    if(strncmp(name.start, "rate0", 5)==0)
-    {
-        parser=parser;
-    }
 
     ObjExprNamedVariable* expr = newExprNamedVariable(parser->context, name.start, name.length);
 
