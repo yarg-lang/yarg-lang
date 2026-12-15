@@ -93,11 +93,13 @@ size_t readCursor(const ObjChannelContainer* channel) {
 
 void markChannel(ObjChannelContainer* channel) {
     if (channel->buffer != 0) {
+        channelMutexEnter((ObjChannelContainer*)channel);
         size_t cursor = readCursor(channel);
         for (int i = 0; i < channel->occupied; i++) {
             markValue(channel->buffer[cursor]);
             cursor = (cursor + 1) % channel->bufferSize;
         }
+        channelMutexLeave((ObjChannelContainer*)channel);
     }
 }
 
@@ -197,7 +199,9 @@ Value peekChannel(ObjChannelContainer* channel) {
     Value result = NIL_VAL;
 
     if (channel->occupied > 0) {
+        channelMutexEnter((ObjChannelContainer*)channel);
         result = channel->buffer[readCursor(channel)];
+        channelMutexLeave((ObjChannelContainer*)channel);
     }
 
     return result;
