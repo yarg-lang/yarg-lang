@@ -75,13 +75,11 @@ ObjParser* newParser(ObjRoutine* routine, ObjAst* ast, ObjScanner* scanner) {
 }
 
 void markParser(ObjParser* parser) {
-    WN_ENTRY;
     markObject((Obj*)parser->ast);
     markObject((Obj*)parser->prevExpr);
     markObject((Obj*)parser->scanner);
     markObject((Obj*)parser->context);
     markDynamicObjArray(&parser->errors);
-    WN_EXIT(0);
 }
 
 void gc_freeParser(ObjParser* parser) {
