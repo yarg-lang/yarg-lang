@@ -456,8 +456,6 @@ static ObjExpr* call(ObjParser* parser, bool canAssign) {
         expressionList(parser, &call->arguments);
         if (call->callee->builtin == EXPR_BUILTIN_LEN && call->arguments.objectCount != 1) {
             errorAt(parser, &parser->previous, "len expects exactly one argument.");
-            WN_EXIT(0);
-            return NULL;
         }
         WN_EXIT(1);
         return (ObjExpr*)call;
@@ -534,7 +532,7 @@ static ObjExpr* builtin(ObjParser* parser, bool canAssign) {
     }
     pushWorkingNode(parser, &e->obj);
     vm_object_owned(&e->obj);
-    WN_EXIT(e != 0);
+    WN_EXIT(1);
     return e;
 }
 
