@@ -454,8 +454,6 @@ static ObjExpr* call(ObjParser* parser, bool canAssign) {
         expressionList(parser, &call->arguments);
         if (call->callee->builtin == EXPR_BUILTIN_LEN && call->arguments.objectCount != 1) {
             errorAt(parser, &parser->previous, "len expects exactly one argument.");
-            WN_EXIT(1);
-            return NULL;
         }
         WN_EXIT(1);
         return (ObjExpr*)call;
