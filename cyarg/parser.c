@@ -762,13 +762,11 @@ static ObjExpr* binary(ObjParser* parser, bool canAssign) {
         case TOKEN_BANG_EQUAL:    op = EXPR_OP_NOT_EQUAL; break;
         case TOKEN_GREATER_EQUAL: op = EXPR_OP_GREATER_EQUAL; break;
         case TOKEN_LESS_EQUAL:    op = EXPR_OP_LESS_EQUAL; break;
-        default:
-            TR_EXIT(0);
-            return NULL; // Unreachable.
+        default:                  return NULL; // Unreachable.
     }
 
     ObjExprOperation* expr = newExprOperation(rhs, op);
-    popWorkingNode(parser); // rhs
+    if (rhs != NULL) popWorkingNode(parser); // rhs
     pushWorkingNode(parser, &expr->expr.obj);
     vm_object_owned(&expr->expr.obj);
     WN_EXIT(1);
