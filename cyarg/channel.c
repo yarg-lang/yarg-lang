@@ -147,6 +147,7 @@ Value collectFromChannel(ObjChannelContainer* channel) {
     channelMutexEnter(channel);
     size_t cursor = readCursor(channel);
     result = channel->buffer[cursor];
+    assert(channel->occupied > 0);
     channel->occupied--;
     channel->overflow = false;
     channelMutexLeave(channel);
