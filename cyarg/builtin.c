@@ -466,10 +466,8 @@ static bool resumeBuiltin(ObjRoutine* routine, int argCount) {
         return false;
     }
 
-    Value argVal = NIL_VAL;
     Value routineVal = NIL_VAL;
     if (argCount == 2) {
-        argVal = peek(routine, 0);
         routineVal = peek(routine, 1);
     } else if (argCount == 1) {
         routineVal = peek(routine, 0);
