@@ -315,7 +315,7 @@ static InterpretResult callValue(ObjRoutine* routine, Value callee, int argCount
     } else if (IS_BUILTIN(callee)) {
         BuiltinFun builtin = AS_BUILTIN(callee);
         if (builtin(routine, argCount)) {
-            popNBehindTop(routine, argCount);
+            popNBehindTop(routine, argCount + 1);
             return INTERPRET_OK;
         } else {
             return INTERPRET_RUNTIME_ERROR;
