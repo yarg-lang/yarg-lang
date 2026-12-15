@@ -1809,4 +1809,3 @@ void binaryIntBoolOp(ObjRoutine* routine, char const *op)
     }
     push(routine, BOOL_VAL(r));
 }
-//
