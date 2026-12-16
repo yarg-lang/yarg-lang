@@ -15,5 +15,6 @@ void initDynamicObjArray(DynamicObjArray* array);
 void freeDynamicObjArray(DynamicObjArray* array);
 
 void appendToDynamicObjArray(DynamicObjArray* array, Obj* obj);
+void enlargeDynamicObjArray(DynamicObjArray* array, void* newObjArray, int newCapacity);
 
 #endif
