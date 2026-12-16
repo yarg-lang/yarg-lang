@@ -291,7 +291,6 @@ ObjExprDot* newExprDot(ObjRoutine* context, const char* name, int nameLength);
 ObjExprSuper* newExprSuper(ObjRoutine* context, const char* name, int nameLength);
 ObjExprTypeLiteral* newExprType(ExprTypeLiteral type);
 ObjExprTypeStruct* newExprTypeStruct();
-ObjExprTypeIndexedCollection* newExprTypeIndexedCollection();
 
 ObjStmt* pushNewStmt(ObjRoutine* context, ObjType type, int line);
 ObjStmt* pushNewStmtDeclaration(ObjRoutine* context, ObjType type, const char* name, int nameLength, int line);

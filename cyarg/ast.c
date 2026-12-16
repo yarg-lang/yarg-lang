@@ -237,13 +237,6 @@ ObjExprCollectionElement* newExprCollectionElement() {
     return collection;
 }
 
-ObjExprTypeIndexedCollection* newExprTypeIndexedCollection() {
-    TR_ENTRY;
-    ObjExprTypeIndexedCollection* collection = ALLOCATE_OBJ(ObjExprTypeIndexedCollection, OBJ_EXPR_TYPE_INDEXED_COLLECTION);
-    TR_EXIT(1);
-    return collection;
-}
-
 ObjExprPair* newExprPair(ObjExpr* a, ObjExpr* b) {
     TR_ENTRY;
     ObjExprPair* pair = ALLOCATE_OBJ(ObjExprPair, OBJ_EXPR_PAIR);
