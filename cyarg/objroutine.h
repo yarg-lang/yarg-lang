@@ -37,6 +37,8 @@ typedef struct StackSlice {
 typedef struct ObjRoutine {
     Obj obj;
 
+    vm_mutex lock;
+
     CallFrame frames[FRAMES_MAX];
     int frameCount;
 
