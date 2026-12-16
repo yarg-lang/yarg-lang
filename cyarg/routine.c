@@ -69,6 +69,7 @@ void resetRoutine(ObjRoutine* routine) {
 
 bool addSlice(ObjRoutine* routine) {
     RS_ENTRY;
+    TR_ENTRY;
 
     ObjStackSlice* sliceObj = ALLOCATE_OBJ(ObjStackSlice, OBJ_STACKSLICE);
     if (sliceObj == NULL) return false;
@@ -88,6 +89,7 @@ bool addSlice(ObjRoutine* routine) {
 
     tempRootPop();
 
+    TR_EXIT(0);
     RS_EXIT(0);
     return (routine->stackSlices != NULL);
 }
@@ -101,16 +103,21 @@ ObjRoutine* newRoutine() {
 }
 
 void runAndRenter(ObjRoutine* routine) {
+    RS_ENTRY;
+    TR_ENTRY;
     InterpretResult execResult = run(routine);
     if (execResult == INTERPRET_OK) {
         pop1(routine);
     }
     pushEntryElements(routine);
     enterEntryFunction(routine);
+    TR_EXIT(0);
+    RS_EXIT(routineArity(routine));
 }
 
 bool pinRoutine(ObjRoutine* routine, uintptr_t* address) {
     RS_ENTRY;
+    TR_ENTRY;
 
     assert(routine->entryFunction);
     assert(IS_NIL(routine->entryArg));
@@ -120,23 +127,27 @@ bool pinRoutine(ObjRoutine* routine, uintptr_t* address) {
         pushEntryElements(routine);
         enterEntryFunction(routine);
         routine->addSlice = NULL;
+        TR_EXIT(0);
         RS_EXIT(1);
         return true;
     }
-    
+    TR_EXIT(0);
     RS_EXIT(0);
     return false;
 }
 
 bool bindEntryFn(ObjRoutine* routine, ObjClosure* closure) {
     RS_ENTRY;
+    TR_ENTRY;
 
     if (closure->function->arity == 0 || closure->function->arity == 1) {
         routine->entryFunction = closure;
+        TR_EXIT(0);
         RS_EXIT(0);
         return true;
     }
     else {
+        TR_EXIT(0);
         RS_EXIT(0);
         return false;
     }
@@ -150,29 +161,36 @@ void bindEntryArgs(ObjRoutine* routine, Value entryArg) {
 
 void pushEntryElements(ObjRoutine* routine) {
     RS_ENTRY;
+    TR_ENTRY;
     push(routine, FUNCTION_VAL(routine->entryFunction));
 
     if (routineArity(routine) == 1) {
         push(routine, routine->entryArg);
     }
+    TR_EXIT(0);
     RS_EXIT(1);
 }
 
 void enterEntryFunction(ObjRoutine* routine) {
     RS_ENTRY;
+    TR_ENTRY;
     callfn(routine, routine->entryFunction, routineArity(routine));
+    TR_EXIT(0);
     RS_EXIT(0);
 }
 
 static Value resultPair(Value error, Value result) {
+    TR_ENTRY;
     Value resultValue = allocValueStructPair("errors", "result");
     setStructField(resultValue, 0, error);
     setStructField(resultValue, 1, result);
+    TR_EXIT(0);
     return resultValue;
 }
 
 bool resumeRoutine(ObjRoutine* routine, ObjRoutine* target, size_t argCount) {
     RS_ENTRY;
+    TR_ENTRY;
     if (target->state == EXEC_UNBOUND) {
         push(target, FUNCTION_VAL(target->entryFunction));
     }
@@ -191,11 +209,13 @@ bool resumeRoutine(ObjRoutine* routine, ObjRoutine* target, size_t argCount) {
         target->result = pop(target);
         Value resultValue = resultPair(NIL_VAL, target->result);
         push(routine, resultValue);
+        TR_EXIT(0);
         RS_EXIT(1);
         return true;
     } else {
         Value resultValue = resultPair(target->error, NIL_VAL);
         push(routine, resultValue);
+        TR_EXIT(0);
         RS_EXIT(1);
         return true;
     }
@@ -203,30 +223,37 @@ bool resumeRoutine(ObjRoutine* routine, ObjRoutine* target, size_t argCount) {
 
 void yieldFromRoutine(ObjRoutine* routine) {
     RS_ENTRY;
+    TR_ENTRY;
     routine->result = peek(routine, 0);
     routine->state = EXEC_SUSPENDED;
+    TR_EXIT(0);
     RS_EXIT(0);
 }
 
 static void closeUpvalues(ObjRoutine* routine, size_t last) {
     RS_ENTRY;
+    TR_ENTRY;
     while (routine->openUpvalues != NULL && routine->openUpvalues->stackOffset >= last) {
         ObjUpvalue* upvalue = routine->openUpvalues;
         upvalue->closed = *upvalue->contents;
         upvalue->contents = &upvalue->closed;
         routine->openUpvalues = upvalue->next;
     }
+    TR_EXIT(0);
     RS_EXIT(0);
 }
 
 void op_close_upvalues(ObjRoutine* routine) {
     RS_ENTRY;
+    TR_ENTRY;
     closeUpvalues(routine, routineStackSize(routine) - 1);
     pop1(routine);
+    TR_EXIT(0);
     RS_EXIT(-1);
 }
 
 int op_return(ObjRoutine* routine, CallFrame* frame) {
+    TR_ENTRY;
     routine->result = pop(routine);
     closeUpvalues(routine, frame->stackEntryIndex);
     routine->frameCount--;
@@ -237,12 +264,14 @@ int op_return(ObjRoutine* routine, CallFrame* frame) {
     } else {
         routine->result = NIL_VAL;
     }
+    TR_EXIT(0);
     return routine->frameCount;
 }
 
 
 bool startRoutine(ObjRoutine* routine, ObjRoutine* target, size_t argCount) {
     RS_ENTRY;
+    TR_ENTRY;
 
     if (target->state != EXEC_UNBOUND) {
         RS_EXIT(0);
@@ -263,12 +292,15 @@ bool startRoutine(ObjRoutine* routine, ObjRoutine* target, size_t argCount) {
     enterEntryFunction(target);
     runOnCore1(target);
     
+    TR_EXIT(0);
     RS_EXIT(0);
     return true;
 }
 
 bool receiveFromRoutine(ObjRoutine* routine, ObjRoutine* target) {
     RS_ENTRY;
+    TR_ENTRY;
+
 #ifdef CYARG_PICO_BUSY_SYNC
     while (target->state == EXEC_RUNNING) {
         tight_loop_contents();
@@ -278,14 +310,17 @@ bool receiveFromRoutine(ObjRoutine* routine, ObjRoutine* target) {
     if (target->state == EXEC_CLOSED || target->state == EXEC_SUSPENDED) {
         Value resultValue = resultPair(NIL_VAL, target->result);
         push(routine, resultValue);
+        TR_EXIT(0);
         RS_EXIT(1);
         return true;
     } else if (target->state == EXEC_ERROR) {
         Value resultValue = resultPair(target->error, NIL_VAL);
         push(routine, resultValue);
+        TR_EXIT(0);
         RS_EXIT(1);
         return true;
     } else {
+        TR_EXIT(0);
         RS_EXIT(0);
         return false;
     }
@@ -308,10 +343,13 @@ void op_error(ObjRoutine* routine) {
 
 ValueCell* frameSlot(ObjRoutine* routine, CallFrame* frame, size_t index) {
     RS_ENTRY;
+    TR_ENTRY;
 
     size_t stackElementIndex = frame->stackEntryIndex + index;
 
     ValueCell *vc =  peekCell(routine, (int) (routineStackSize(routine) - (stackElementIndex + 1)));
+
+    TR_EXIT(0);
     RS_EXIT(0);
     return vc;
 }
@@ -342,11 +380,14 @@ void markRoutine(ObjRoutine* routine) {
 }
 
 void routineNewFrame(ObjRoutine* routine, ObjClosure* closure, int argCount) {
-
+    RS_ENTRY;
+    TR_ENTRY;
     CallFrame* frame = &routine->frames[routine->frameCount++];
     frame->closure = closure;
     frame->ip = closure->function->chunk.code;
     frame->stackEntryIndex = routineStackSize(routine) - (argCount + 1);
+    TR_EXIT(0);
+    RS_EXIT(0);
 }
 
 static ObjUpvalue* routineCaptureUpvalueFromStack(ObjRoutine* routine, ValueCell* local, size_t stackOffset) {
@@ -420,6 +461,7 @@ bool routineStackOverflow(ObjRoutine* routine) {
 
 void runtimeError(ObjRoutine* routine, const char* format, ...) {
     RS_ENTRY;
+    TR_ENTRY;
 
     va_list args, args_copy;
     va_start(args, format);
@@ -453,6 +495,7 @@ void runtimeError(ObjRoutine* routine, const char* format, ...) {
     routine->error = duplicateAsValueArray(&routine->runtimeErrors);
     routine->state = EXEC_ERROR;
     resetRoutine(routine);
+    TR_EXIT(0);
 }
 
 static ValueCell* slot(ObjRoutine* routine, size_t index) {
@@ -462,64 +505,88 @@ static ValueCell* slot(ObjRoutine* routine, size_t index) {
 }
 
 void push(ObjRoutine* routine, Value value) {
+    RS_ENTRY;
+    TR_ENTRY;
     ValueCell* nextSlot = slot(routine, routineStackSize(routine));
 
     nextSlot->value = value;
     nextSlot->cellType = NULL;
     routine->stackTopIndex++;
 
+    RS_EXIT(1);
     if (((routineStackSize(routine) / SLICE_MAX) + 1) > routine->sliceCount) {
         if (routine->addSlice) {
             if (!routine->addSlice(routine)) {
                 runtimeError(routine, "Value stack size exceeded.");
+                TR_EXIT(0);
+                return;
             }
         } else {
             runtimeError(routine, "Fixed Value stack size exceeded.");
+            TR_EXIT(0);
+            return;
         }
     }
+
+    TR_EXIT(0);
+    RS_EXIT(1);
 }
 
 void pushTyped(ObjRoutine* routine, Value value, Value type) {
     RS_ENTRY;
+    TR_ENTRY;
     push(routine, value);
     ValueCell* top = peekCell(routine, 0);
     top->cellType = IS_NIL(type) ? NULL : AS_YARGTYPE(type);
+    TR_EXIT(0);
     RS_EXIT(1);
 }
 
 Value pop(ObjRoutine* routine) {
     RS_ENTRY;
+    TR_ENTRY;
 
     Value ret = peek(routine, 0);
     routine->stackTopIndex--;
 
+    TR_EXIT(0);
     RS_EXIT(-1);
     return ret;
 }
 
 void popN(ObjRoutine* routine, size_t count) {
     RS_ENTRY;
+    TR_ENTRY;
     routine->stackTopIndex -= count;
+    TR_EXIT(0);
     RS_EXIT(-count);
 }
 
 void pop1(ObjRoutine* routine) {
     RS_ENTRY;
+    TR_ENTRY;
     routine->stackTopIndex--;
+    TR_EXIT(0);
     RS_EXIT(-1);
 }
 
 void popNBehindTop(ObjRoutine* routine, size_t count) {
     RS_ENTRY;
+    TR_ENTRY;
     ValueCell* top = slot(routine, routine->stackTopIndex - 1);
     ValueCell* to = slot(routine, routine->stackTopIndex - 1 - count);
     routine->stackTopIndex -= count;
     *to = *top;
+    TR_EXIT(0);
     RS_EXIT(-count);
 }
 
 void popFrame(ObjRoutine* routine, CallFrame* frame) {
+    TR_ENTRY;
+
     routine->stackTopIndex = frame->stackEntryIndex;
+
+    TR_EXIT(0);
 }
 
 Value peek(ObjRoutine* routine, int distance) {
@@ -539,13 +606,16 @@ ValueCell* peekCell(ObjRoutine* routine, int distance) {
 
 ValueCellTarget peekCellTarget(ObjRoutine* routine, int distance) {
     RS_ENTRY;
+    TR_ENTRY;
     ValueCell* target = peekCell(routine, distance);
     ValueCellTarget result = { .value = &target->value, .cellType = target->cellType};
+    TR_EXIT(0);
     RS_EXIT(0);
     return result;
 }
 
 ObjString* routineToString(Value routineVal) {
+    TR_ENTRY;
     assert(!IS_NIL(routineVal));
     assert(IS_ROUTINE(routineVal));
     ObjRoutine* routine = AS_ROUTINE(routineVal);
@@ -560,6 +630,7 @@ ObjString* routineToString(Value routineVal) {
         snprintf(buffer, buffer_size + 1, "<R%p>", routine);
     }
     ObjString* result = takeString(buffer, buffer_size);
+    TR_EXIT(0);
     RS_EXIT(0);
     return result;
 }
@@ -608,6 +679,7 @@ static void bufferEscape(const char* src, char* dest, size_t destSize) {
 #define MAX_STACK_TRACE_LINES 2
 
 static void snprintValueDescription(char* buffer, size_t bufferSize, Value value) {
+    TR_ENTRY;
     if (IS_STRING(value)) {
         ObjString* str = AS_STRING(value);
         char escaped[VALUEFIELD_WIDTH + 1];
@@ -636,9 +708,11 @@ static void snprintValueDescription(char* buffer, size_t bufferSize, Value value
             snprintf(buffer, bufferSize, "%*.*s", max_width, max_width, valueStr->chars);
         }
     }
+    TR_EXIT(0);
 }
 
 static void snprintTypeDescription(char* buffer, size_t bufferSize, const ObjConcreteYargType* type) {
+    TR_ENTRY;
     ObjString* typeStr = typeToString(type);
 
     assert(bufferSize > 4);
@@ -651,6 +725,7 @@ static void snprintTypeDescription(char* buffer, size_t bufferSize, const ObjCon
     } else {
         snprintf(buffer, bufferSize, "%*.*s", max_width, max_width, "any");
     }
+    TR_EXIT(0);
 }
 
 #define PREFIX_WIDTH 21
@@ -693,6 +768,7 @@ static void traceValueStack(ObjRoutine* routine) {
 
 void traceExecutionIfEnabled(ObjRoutine* routine) {
     RS_ENTRY;
+    TR_ENTRY;
 
     if (routine->traceExecution) {
         CallFrame* frame = routineCurrentFrame(routine);
@@ -703,5 +779,6 @@ void traceExecutionIfEnabled(ObjRoutine* routine) {
         printf("    %-16s", functionName);
         disassembleInstruction(&frame->closure->function->chunk, (int)(frame->ip - frame->closure->function->chunk.code));
     }
+    TR_EXIT(0);
     RS_EXIT(0);
 }
