@@ -102,7 +102,7 @@ ObjRoutine* newRoutine() {
 
 void runAndRenter(ObjRoutine* routine) {
     InterpretResult execResult = run(routine);
-    if (execResult != INTERPRET_OK) {
+    if (execResult == INTERPRET_OK) {
         pop1(routine);
     }
     pushEntryElements(routine);
