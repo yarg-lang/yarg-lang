@@ -12,7 +12,6 @@
 // the DynamicObjArray is a member, and Zero filled
 void initDynamicObjArray(DynamicObjArray* array) {
     array->objects = NULL;
-    array->stash = NULL;
     array->objectCapacity = 0;
     array->objectCount = 0;
 }
@@ -36,7 +35,6 @@ void enlargeDynamicObjArray(DynamicObjArray* array, void* newObjArray, int newCa
 }
 
 void appendToDynamicObjArray(DynamicObjArray* array, Obj* obj) {
-    array->stash = obj;
     if (array->objectCapacity < array->objectCount + 1) {
         int newCapacity = GROW_CAPACITY(array->objectCapacity);
         void *newObjArray = vm_allocate(newCapacity * sizeof (Obj *));
@@ -44,5 +42,12 @@ void appendToDynamicObjArray(DynamicObjArray* array, Obj* obj) {
     }
     array->objects[array->objectCount] = obj;
     array->objectCount++;
-    array->stash = NULL;
+}
+
+void appendToDynamicObjArrayNoAlloc(DynamicObjArray* array, Obj* obj, void* newObjArray, int newCapacity) {
+    if (newCapacity > array->objectCapacity) {
+        enlargeDynamicObjArray(array, newObjArray, newCapacity);
+    }
+    array->objects[array->objectCount] = obj;
+    array->objectCount++;
 }

@@ -22,6 +22,7 @@ typedef struct CallFrame CallFrame;
 
 void initRoutine(ObjRoutine* routine);
 ObjRoutine* newRoutine();
+void gc_freeRoutine(ObjRoutine* routine);
 void freeRoutine(ObjRoutine* routine);
 void resetRoutine(ObjRoutine* routine);
 

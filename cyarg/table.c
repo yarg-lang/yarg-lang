@@ -230,7 +230,6 @@ ObjString *stringStoreStore(StringStore *ss, ObjString *s) {
     }
     s->hash = hash;
 
-    tempRootPush(STRING_VAL(s));
     tableSet(ss, s, NIL_VAL);
     tempRootPop();
     return s;

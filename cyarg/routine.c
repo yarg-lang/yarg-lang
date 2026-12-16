@@ -24,9 +24,12 @@ typedef struct ObjStackSlice{
     StackSlice slice;
 } ObjStackSlice;
 
-bool addSlice(ObjRoutine* routine);
+
+static bool addSlice(ObjRoutine* routine, ObjStackSlice*);
 
 void initRoutine(ObjRoutine* routine) {
+    StackSlice** initialStackSlices = GROW_ARRAY(StackSlice*, 0, GROW_CAPACITY(0));
+
     routine->entryFunction = NULL;
     routine->entryArg = NIL_VAL;
     routine->state = EXEC_UNBOUND;
@@ -35,7 +38,7 @@ void initRoutine(ObjRoutine* routine) {
     initDynamicObjArray(&routine->additionalSlicesArray);
 
     routine->stackSliceCapacity = GROW_CAPACITY(0);
-    routine->stackSlices = GROW_ARRAY(StackSlice*, routine->stackSlices, routine->stackSliceCapacity);
+    routine->stackSlices = initialStackSlices;
 
     routine->stackSlices[0] = &routine->stk;
     routine->sliceCount = 1;
@@ -50,6 +53,13 @@ void initRoutine(ObjRoutine* routine) {
     resetRoutine(routine);
 }
 
+void gc_freeRoutine(ObjRoutine* routine)
+{
+    gc_free(routine->stackSlices);
+    gc_freeDynamicObjArray(&routine->additionalSlicesArray);
+    gc_freeDynamicObjArray(&routine->runtimeErrors);
+}
+
 void freeRoutine(ObjRoutine* routine) {
     vm_free(routine->stackSlices);
     freeDynamicObjArray(&routine->additionalSlicesArray);
@@ -57,7 +67,6 @@ void freeRoutine(ObjRoutine* routine) {
 }
 
 void resetRoutine(ObjRoutine* routine) {
-
     routine->result = NIL_VAL;
     freeDynamicObjArray(&routine->runtimeErrors);
     initDynamicObjArray(&routine->runtimeErrors);
@@ -67,14 +76,11 @@ void resetRoutine(ObjRoutine* routine) {
     routine->openUpvalues = NULL;
 }
 
-bool addSlice(ObjRoutine* routine) {
+bool addSlice(ObjRoutine* routine, ObjStackSlice* sliceObj) {
     RS_ENTRY;
     TR_ENTRY;
 
-    ObjStackSlice* sliceObj = ALLOCATE_OBJ(ObjStackSlice, OBJ_STACKSLICE);
     if (sliceObj == NULL) return false;
-
-    tempObjRootPush((Obj*)sliceObj);
 
     if (routine->stackSliceCapacity < routine->sliceCount + 1) {
         routine->stackSliceCapacity = GROW_CAPACITY(routine->stackSliceCapacity);
@@ -87,8 +93,6 @@ bool addSlice(ObjRoutine* routine) {
         appendToDynamicObjArray(&routine->additionalSlicesArray, (Obj*)sliceObj);
     }
 
-    tempRootPop();
-
     TR_EXIT(0);
     RS_EXIT(0);
     return (routine->stackSlices != NULL);
@@ -96,9 +100,7 @@ bool addSlice(ObjRoutine* routine) {
 
 ObjRoutine* newRoutine() {
     ObjRoutine* routine = ALLOCATE_OBJ(ObjRoutine, OBJ_ROUTINE);
-    tempObjRootPush((Obj*)routine);
     initRoutine(routine);
-    tempRootPop();
     return routine;
 }
 
@@ -108,11 +110,17 @@ void runAndRenter(ObjRoutine* routine) {
     InterpretResult execResult = run(routine);
     if (execResult == INTERPRET_OK) {
         pop1(routine);
+        pushEntryElements(routine);
+        enterEntryFunction(routine);
+    } else {
+        printValue(routine->result);
+        printValue(routine->error);
+        for (int i = 0; i < routine->runtimeErrors.objectCount; i++) {
+            printObj(routine->runtimeErrors.objects[i]);
+        }
     }
-    pushEntryElements(routine);
-    enterEntryFunction(routine);
     TR_EXIT(0);
-    RS_EXIT(routineArity(routine));
+    RS_EXIT(0);
 }
 
 bool pinRoutine(ObjRoutine* routine, uintptr_t* address) {
@@ -184,7 +192,7 @@ static Value resultPair(Value error, Value result) {
     Value resultValue = allocValueStructPair("errors", "result");
     setStructField(resultValue, 0, error);
     setStructField(resultValue, 1, result);
-    TR_EXIT(0);
+    TR_EXIT(1);
     return resultValue;
 }
 
@@ -209,13 +217,13 @@ bool resumeRoutine(ObjRoutine* routine, ObjRoutine* target, size_t argCount) {
         target->result = pop(target);
         Value resultValue = resultPair(NIL_VAL, target->result);
         push(routine, resultValue);
-        TR_EXIT(0);
+        TR_EXIT(1);
         RS_EXIT(1);
         return true;
     } else {
         Value resultValue = resultPair(target->error, NIL_VAL);
         push(routine, resultValue);
-        TR_EXIT(0);
+        TR_EXIT(1);
         RS_EXIT(1);
         return true;
     }
@@ -310,13 +318,13 @@ bool receiveFromRoutine(ObjRoutine* routine, ObjRoutine* target) {
     if (target->state == EXEC_CLOSED || target->state == EXEC_SUSPENDED) {
         Value resultValue = resultPair(NIL_VAL, target->result);
         push(routine, resultValue);
-        TR_EXIT(0);
+        TR_EXIT(1);
         RS_EXIT(1);
         return true;
     } else if (target->state == EXEC_ERROR) {
         Value resultValue = resultPair(target->error, NIL_VAL);
         push(routine, resultValue);
-        TR_EXIT(0);
+        TR_EXIT(1);
         RS_EXIT(1);
         return true;
     } else {
@@ -355,7 +363,6 @@ ValueCell* frameSlot(ObjRoutine* routine, CallFrame* frame, size_t index) {
 }
 
 void markRoutine(ObjRoutine* routine) {
-
     for (int i = (int)(routineStackSize(routine) - 1); i >= 0; i--) {
         markValueCell(peekCell(routine, i));
     }
@@ -405,6 +412,7 @@ static ObjUpvalue* routineCaptureUpvalueFromStack(ObjRoutine* routine, ValueCell
 
     ObjUpvalue* createdUpvalue = newUpvalue(local, stackOffset);
     createdUpvalue->next = upvalue;
+    vm_object_owned(&createdUpvalue->obj);
 
     if (prevUpvalue == NULL) {
         routine->openUpvalues = createdUpvalue;
@@ -471,6 +479,7 @@ void runtimeError(ObjRoutine* routine, const char* format, ...) {
     int written = vsnprintf(message_buffer, buffer_required + 1, format, args);
     ObjString* errorMessage = takeString(message_buffer, written);
     appendToDynamicObjArray(&routine->runtimeErrors, (Obj*)errorMessage);
+    vm_object_owned(&errorMessage->obj);
     va_end(args);
 
     for (int i = routine->frameCount - 1; i >= 0; i--) {
@@ -489,10 +498,12 @@ void runtimeError(ObjRoutine* routine, const char* format, ...) {
         int written = snprintf(buffer, buffer_required + 1, "[line %d] in %s", line, scriptName);
         ObjString *s = takeString(buffer, written);
         appendToDynamicObjArray(&routine->runtimeErrors, &s->obj);
+        vm_object_owned(&s->obj);
     }
 
     RS_EXIT(0);
     routine->error = duplicateAsValueArray(&routine->runtimeErrors);
+    vm_value_owned(&routine->error);
     routine->state = EXEC_ERROR;
     resetRoutine(routine);
     TR_EXIT(0);
@@ -507,25 +518,58 @@ static ValueCell* slot(ObjRoutine* routine, size_t index) {
 void push(ObjRoutine* routine, Value value) {
     RS_ENTRY;
     TR_ENTRY;
+    bool addStack = false;
+    bool overflow;
     ValueCell* nextSlot = slot(routine, routineStackSize(routine));
 
     nextSlot->value = value;
     nextSlot->cellType = NULL;
     routine->stackTopIndex++;
 
-    RS_EXIT(1);
-    if (((routineStackSize(routine) / SLICE_MAX) + 1) > routine->sliceCount) {
-        if (routine->addSlice) {
-            if (!routine->addSlice(routine)) {
-                runtimeError(routine, "Value stack size exceeded.");
-                TR_EXIT(0);
-                return;
-            }
-        } else {
-            runtimeError(routine, "Fixed Value stack size exceeded.");
-            TR_EXIT(0);
-            return;
+    if ((routine->stackTopIndex + 1) / SLICE_MAX + 1 > routine->sliceCount) {
+        addStack = routine->addSlice != 0;
+        overflow = !addStack;
+    } else {
+        overflow = false;
+    }
+
+    if (overflow) {
+        runtimeError(routine, "Fixed Value stack size exceeded.");
+        return;
+    }
+
+    void *newObjArray = 0;
+    int newCapacity;
+    ObjStackSlice* newSlice;
+    if (addStack) {
+        newSlice = ALLOCATE_OBJ(ObjStackSlice, OBJ_STACKSLICE);
+
+        bool grow = false;
+        DynamicObjArray* array = &routine->additionalSlicesArray;
+        grow = array->objectCapacity < array->objectCount + 1;
+        newCapacity = GROW_CAPACITY(array->objectCapacity);
+
+        if (grow) {
+            newObjArray = vm_allocate(newCapacity * sizeof (Obj *));
         }
+    }
+
+    if (newObjArray != 0) {
+        enlargeDynamicObjArray(&routine->additionalSlicesArray, newObjArray, newCapacity);
+    }
+    if (addStack && routine->addSlice) {
+        overflow = !routine->addSlice(routine, newSlice); ////// can’t call this with routine mutex held
+    } else {
+        overflow = false;
+    }
+
+    if (overflow) {
+        runtimeError(routine, "Value stack size exceeded.");
+        return;
+    }
+
+    if (addStack) {
+        vm_object_owned(&newSlice->obj);
     }
 
     TR_EXIT(0);
@@ -545,10 +589,8 @@ void pushTyped(ObjRoutine* routine, Value value, Value type) {
 Value pop(ObjRoutine* routine) {
     RS_ENTRY;
     TR_ENTRY;
-
     Value ret = peek(routine, 0);
     routine->stackTopIndex--;
-
     TR_EXIT(0);
     RS_EXIT(-1);
     return ret;
@@ -583,9 +625,7 @@ void popNBehindTop(ObjRoutine* routine, size_t count) {
 
 void popFrame(ObjRoutine* routine, CallFrame* frame) {
     TR_ENTRY;
-
     routine->stackTopIndex = frame->stackEntryIndex;
-
     TR_EXIT(0);
 }
 
@@ -598,7 +638,7 @@ Value peek(ObjRoutine* routine, int distance) {
 }
 
 ValueCell* peekCell(ObjRoutine* routine, int distance) {
-
+    assert(routineStackSize(routine) >= (1 + distance));
     ValueCell* targetCell = slot(routine, routineStackSize(routine) - 1 - distance);
 
     return targetCell;
@@ -630,7 +670,7 @@ ObjString* routineToString(Value routineVal) {
         snprintf(buffer, buffer_size + 1, "<R%p>", routine);
     }
     ObjString* result = takeString(buffer, buffer_size);
-    TR_EXIT(0);
+    TR_EXIT(1);
     RS_EXIT(0);
     return result;
 }
@@ -707,6 +747,7 @@ static void snprintValueDescription(char* buffer, size_t bufferSize, Value value
         } else {
             snprintf(buffer, bufferSize, "%*.*s", max_width, max_width, valueStr->chars);
         }
+        vm_object_owned(&valueStr->obj);
     }
     TR_EXIT(0);
 }
@@ -725,6 +766,7 @@ static void snprintTypeDescription(char* buffer, size_t bufferSize, const ObjCon
     } else {
         snprintf(buffer, bufferSize, "%*.*s", max_width, max_width, "any");
     }
+    vm_object_owned(&typeStr->obj);
     TR_EXIT(0);
 }
 
@@ -742,6 +784,7 @@ static void traceValueStack(ObjRoutine* routine) {
         if (line_cursor == 0) { // first line identifes the routine and the total stack size
             ObjString* routineStr = valueToString(ROUTINE_VAL(routine));
             snprintf(prefix, sizeof(prefix), "%s[%3zu]:", routineStr->chars, stackSize);
+            vm_object_owned(&routineStr->obj);
         }
         // if this the last line to trace, and there are more stack elements skipped, then indicate that with an ellipsis
         if (line_cursor == max_lines - 1 && line_cursor != stack_lines - 1) {
