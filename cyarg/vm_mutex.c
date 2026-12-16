@@ -15,7 +15,12 @@
 
 void vm_mutex_init(vm_mutex* cs) {
 #if defined(CYARG_PICO_SDK_SYNC)
-    critical_section_init(cs);
+    // use the 'striped' spin lock mechanism provided by the Pico SDK
+    // this gives us 8 spinlocks to consume by default. 
+    // TODO: handle exhaustion of spinlocks.
+    uint lock_num = next_striped_spin_lock_num();
+    spin_lock_claim(lock_num);
+    critical_section_init_with_lock_num(cs, lock_num);
 #elif defined(CYARG_PTHREADS_SYNC)
     pthread_mutexattr_t attr;
     EXIT_UNLESS(pthread_mutexattr_init(&attr) == 0);
@@ -29,7 +34,9 @@ void vm_mutex_init(vm_mutex* cs) {
 
 void vm_mutex_deinit(vm_mutex* cs) {
 #if defined(CYARG_PICO_SDK_SYNC)
+    uint lock_num = spin_lock_get_num(cs->spin_lock);
     critical_section_deinit(cs);
+    spin_lock_unclaim(lock_num);
 #elif defined(CYARG_PTHREADS_SYNC)
     EXIT_UNLESS(pthread_mutex_destroy(cs) == 0);
 #else
