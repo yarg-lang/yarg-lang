@@ -207,6 +207,7 @@ void removeNodeIfUnmarked(StringStore *ss, ObjString *s) {
 }
 
 void stringStoreFree(StringStore *ss) {
+    ss->root = 0;
     vm_mutex_deinit(&ss->lock);
 }
 
