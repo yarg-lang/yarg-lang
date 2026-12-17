@@ -165,7 +165,12 @@ Value receiveChannel(ObjChannelContainer* channel) {
         tight_loop_contents();
     }
 #elif defined(CYARG_PTHREADS_SYNC)
-    EXIT_UNLESS(sem_wait(channel->access) == 0);
+    int ret = sem_wait(channel->access);
+    assert(ret != EAGAIN);
+    assert(ret != EDEADLK);
+    assert(ret != EINTR);
+    assert(ret != EINVAL);
+    EXIT_UNLESS(ret == 0);
 #else
 #error "No channel synchronization implementation for this build."
 #endif
