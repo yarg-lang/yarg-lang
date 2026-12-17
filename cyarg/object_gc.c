@@ -122,6 +122,15 @@ void gc_objects(size_t newSize) {
     (void)before;(void)after;
 }
 
+void gc_objects_now(void) {
+    size_t before = heap_bytes_allocated();
+
+    collectGarbage();
+
+    size_t after = heap_bytes_allocated();
+    (void)before;(void)after;
+}
+
 void markObject(Obj* object) {
     assert(((uintptr_t) object & 7) == 0);
     if (object == NULL) return;

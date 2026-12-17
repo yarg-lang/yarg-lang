@@ -30,6 +30,9 @@ void gc_register_unowned_object(Obj *object);
 void gc_own_object(Obj const* object);
 void gc_disown_object(Obj const* object);
 
+// debug support
+void gc_objects_now(void);
+
 size_t gcUnownedCount(void);
 
 // shutdown, freeing all GC managed objects
