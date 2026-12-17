@@ -72,6 +72,7 @@ void gc_freeRoutine(ObjRoutine* routine)
     gc_free(routine->stackSlices);
     gc_freeDynamicObjArray(&routine->additionalSlicesArray);
     gc_freeDynamicObjArray(&routine->runtimeErrors);
+    vm_mutex_deinit(&routine->lock);
 }
 
 void freeRoutine(ObjRoutine* routine) {
