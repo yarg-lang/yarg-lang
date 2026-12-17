@@ -26,8 +26,13 @@ typedef void* vm_mutex;
 #warning "No synchronization mechanism defined for vm_mutex"
 #endif
 
+// provide an optional name, to assist with platform specific
+// resource assignment
+void vm_mutex_init_fixed(vm_mutex* cs, const char* name);
 void vm_mutex_init(vm_mutex* cs);
+
 void vm_mutex_deinit(vm_mutex* cs);
 void vm_mutex_enter_blocking(vm_mutex* cs);
 void vm_mutex_exit(vm_mutex* cs);
+
 #endif

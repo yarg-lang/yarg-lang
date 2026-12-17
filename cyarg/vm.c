@@ -150,7 +150,7 @@ void initVMMemory(void) {
 
     memset(&vm, 0, sizeof(VM));
 
-    vm_mutex_init(&vm.mem);
+    vm_mutex_init_fixed(&vm.mem, "vm.mem");
     vm_heap_init(&vm.mem);
     vm_objects_init(&vm.mem);
 }
@@ -168,7 +168,7 @@ void initVMRuntime(void) {
     vm.pinnedRoutineHandlers[9] = pinnedRoutine9;
 
     // Initialise the mutex for VM runtime env
-    vm_mutex_init(&vm.env);
+    vm_mutex_init_fixed(&vm.env, "vm.env");
 
     // must be done before initRoutine()
     keyValueStoreInit(&vm.globals);

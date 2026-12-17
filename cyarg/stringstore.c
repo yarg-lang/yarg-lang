@@ -10,7 +10,7 @@
 
 void stringStoreInit(StringStore *ss) {
     ss->root = 0;
-    vm_mutex_init(&ss->lock);
+    vm_mutex_init_fixed(&ss->lock, "stringstore");
 }
 
 ObjString *stringStoreStore(StringStore *ss, ObjString *newS) {

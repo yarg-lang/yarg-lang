@@ -36,7 +36,13 @@ static void routineMutexLeave(ObjRoutine* routine) {
 }
 
 void initRoutine(ObjRoutine* routine) {
-    vm_mutex_init(&routine->lock);
+    if (routine == &vm.core0) {
+        vm_mutex_init_fixed(&routine->lock, "vm.core0");
+    } else if (routine == vm.core1) {
+        vm_mutex_init_fixed(&routine->lock, "vm.core1");
+    } else {
+        vm_mutex_init(&routine->lock);
+    }
 
     StackSlice** initialStackSlices = GROW_ARRAY(StackSlice*, 0, GROW_CAPACITY(0));
 

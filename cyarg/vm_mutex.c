@@ -5,6 +5,7 @@
 
 #if defined(CYARG_PICO_SDK_SYNC)
 #include <pico/sync.h>
+#include <string.h>
 #elif defined(CYARG_PTHREADS_SYNC)
 #include <pthread.h>
 #include <assert.h>
@@ -13,13 +14,37 @@
 #error "No platform mutex implementation defined."
 #endif
 
-void vm_mutex_init(vm_mutex* cs) {
+void vm_mutex_init_fixed(vm_mutex* cs, const char* name) {
 #if defined(CYARG_PICO_SDK_SYNC)
-    // use the 'striped' spin lock mechanism provided by the Pico SDK
-    // this gives us 8 spinlocks to consume by default. 
-    // TODO: handle exhaustion of spinlocks.
-    uint lock_num = next_striped_spin_lock_num();
-    spin_lock_claim(lock_num);
+    // TODO: replace with a more sophisticated
+    // critical section initialization, likely based on
+    // one spinlock?
+    
+    // we spin up some mutexes at startup, which are given
+    // fixed assigments by name. The Pico SDK offers the OS1
+    // & OS2 ids, plus the PICO_SPINLOCK_ID_CLAIM_FREE range
+    // for this sort of stable assigment
+    uint lock_num;
+    if (name && strcmp(name, "vm.mem") == 0) {
+        lock_num = PICO_SPINLOCK_ID_OS1;
+        spin_lock_claim(lock_num);
+    } else if (name && strcmp(name, "vm.env") == 0) {
+        lock_num = PICO_SPINLOCK_ID_OS2;
+        spin_lock_claim(lock_num);
+    } else if (name && strcmp(name, "stringstore") == 0) {
+        lock_num = spin_lock_claim_unused(true);
+    } else if (name && strcmp(name, "vm.core0") == 0) {
+        lock_num = spin_lock_claim_unused(true);
+    } else if (name && strcmp(name, "vm.core1") == 0) {
+        lock_num = spin_lock_claim_unused(true);
+    } else {
+        // dynamically created spinlocks (channels, routines after core0 & 1)
+        // use the round-robin assigned 'striped' range, alongside
+        // other SDK users. This will break with some lifetimes, so
+        // will certainly need replacement.
+        lock_num = next_striped_spin_lock_num();
+        spin_lock_claim(lock_num);
+    }
     critical_section_init_with_lock_num(cs, lock_num);
 #elif defined(CYARG_PTHREADS_SYNC)
     pthread_mutexattr_t attr;
@@ -30,6 +55,10 @@ void vm_mutex_init(vm_mutex* cs) {
 #else
     #error "No platform critical section implementation defined."
 #endif
+}
+
+void vm_mutex_init(vm_mutex* cs) {
+    vm_mutex_init_fixed(cs, NULL);
 }
 
 void vm_mutex_deinit(vm_mutex* cs) {
