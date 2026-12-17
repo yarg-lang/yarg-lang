@@ -22,8 +22,7 @@ place struct {
 } vm_xip_start + int32(*vm_xip_rom.nodeZeroOffset) vm_xip_node0_data
 
 fun vm_xip_node_data(node) {
-    place uint8[*vm_xip_node0_data.entries[node].length]
-     vm_xip_start + int32(*vm_xip_node0_data.entries[node].offset) node_data
+    place uint8[*vm_xip_node0_data.entries[node].length] vm_xip_start + int32(*vm_xip_node0_data.entries[node].offset) node_data
 
     return *node_data
 }
@@ -41,8 +40,7 @@ fun vm_xip_directory() {
     place struct {
         uint16 File
         uint16 Name
-    }[*vm_xip_node0_data.entries[*vm_xip_rom.directoryNode].length / 4] 
-     vm_xip_start + int32(*vm_xip_node0_data.entries[*vm_xip_rom.directoryNode].offset) directory
+    }[*vm_xip_node0_data.entries[*vm_xip_rom.directoryNode].length / 4] vm_xip_start + int32(*vm_xip_node0_data.entries[*vm_xip_rom.directoryNode].offset) directory
     
     return *directory
 }
