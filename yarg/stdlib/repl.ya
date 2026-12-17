@@ -16,6 +16,7 @@ fun line_repl() {
                     print errors[i]
                 }
             }
+            vm_force_gc()
         }
         else {
             var feofi = c_stdin_eof() // c_stdin_gets returns null when pause/continue in lldb
