@@ -14,7 +14,9 @@ target_compile_definitions(cyarg PRIVATE CYARG_PICO_SDK_TARGET)
 target_compile_definitions(cyarg PRIVATE CYARG_PICO_STDLIB)
 target_compile_definitions(cyarg PRIVATE CYARG_PICO_SDK_SYNC)
 target_compile_definitions(cyarg PRIVATE CYARG_PICO_BUSY_SYNC)
+if (PICO_BOARD STREQUAL "pico")
 target_compile_definitions(cyarg PRIVATE PICO_STACK_SIZE=0x1000)
+endif()
 
 # a library that wraps the C heap functions, so we can intercept 
 # them and manage memory ourselves.
@@ -47,7 +49,8 @@ target_link_libraries(cyarg
 target_include_directories(cyarg PRIVATE
   ${CMAKE_CURRENT_LIST_DIR}
 )
-
+if (PICO_BOARD STREQUAL "pico")
 pico_set_linker_script(cyarg ${CMAKE_SOURCE_DIR}/memmap_custom.ld)
+endif()
 
 pico_add_extra_outputs(cyarg)

@@ -53,8 +53,7 @@
         },
         {
             "name": "target-pico",
-            "displayName": "For Pico (RP2040, env setup required)",
-            "description": "Using the Pico SDK ARM toolchain",
+            "displayName": "Pico (RP2040); env setup required",
             "binaryDir": "${sourceDir}/build/${presetName}",
             "cacheVariables": {
                 "YARG_DEVICE": "RASPBERRY_PI_PICO",
@@ -64,10 +63,28 @@
         {
             "name": "target-pico-debug",
             "inherits": "target-pico",
-            "displayName": "For Pico Debug (RP2040, env setup required)",
+            "displayName": "Pico Debug (RP2040); env setup required",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug"
+            } 
+        },
+        {
+            "name": "target-pico2",
+            "displayName": "Pico2 (RP2350); env setup required",
+            "binaryDir": "${sourceDir}/build/${presetName}",
+            "cacheVariables": {
+                "YARG_DEVICE": "RASPBERRY_PI_PICO2",
+                "CMAKE_BUILD_TYPE": "Release"
+            } 
+        },
+        {
+            "name": "target-pico2-debug",
+            "inherits": "target-pico2",
+            "displayName": "Pico2 Debug (RP2350); env setup required",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug"
             } 
         }
+
     ]
 }

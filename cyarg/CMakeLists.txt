@@ -14,13 +14,20 @@ add_compile_definitions(cyarg CYARG_ORDERED_STRING_TREE)
 #add_compile_definitions(cyarg DEBUG_STRESS_GC)
 #add_compile_definitions(cyarg DEBUG_LOG_GC)
 
-# Yarg device selection: RASPBERRY_PI_PICO or GENERIC_POSIX_HOST
+# Yarg device selection: 
+#  RASPBERRY_PI_PICO 
+#  RASPBERRY_PI_PICO2
+#  GENERIC_POSIX_HOST
 # determines if cyarg is built as hosted or self-hosted binary
-# for Pico, sets the PICO_BOARD variable for the Pico SDK
+# and provides any target-specific defines
 if (YARG_DEVICE STREQUAL "RASPBERRY_PI_PICO")
 set(CYARG_HOSTING "SELF_HOSTED" CACHE STRING "cyarg built as self-hosting binary")
 set(CYARG_SDK "PICO_SDK" CACHE STRING "SDK to use for the build")
 set(PICO_BOARD "pico" CACHE STRING "Raspberry Pi Pico board")
+elseif(YARG_DEVICE STREQUAL "RASPBERRY_PI_PICO2")
+set(CYARG_HOSTING "SELF_HOSTED" CACHE STRING "cyarg built as self-hosting binary")
+set(CYARG_SDK "PICO_SDK" CACHE STRING "SDK to use for the build")
+set(PICO_BOARD "pico2" CACHE STRING "Raspberry Pi Pico 2 board")
 elseif (YARG_DEVICE STREQUAL "GENERIC_POSIX_HOST")
 set(CYARG_HOSTING "HOSTED" CACHE STRING "cyarg built as hosted binary")
 set(CYARG_SDK "GENERIC_POSIX_C" CACHE STRING "SDK to use for the build")
@@ -147,7 +154,7 @@ target_sources(cyarg
       fs/fs_littlefs.c
       ../external/littlefs/lfs.c
       ../external/littlefs/lfs_util.c)
-if (YARG_DEVICE STREQUAL "RASPBERRY_PI_PICO")
+if (CYARG_SDK STREQUAL "PICO_SDK")
 target_sources(cyarg
     PRIVATE
       fs/pico_flash_fs.h
