@@ -12,9 +12,8 @@ import (
 	block_io "github.com/yarg-lang/yarg-lang/hostyarg/internal/block/io"
 	"github.com/yarg-lang/yarg-lang/hostyarg/internal/block/littlefs_store"
 	"github.com/yarg-lang/yarg-lang/hostyarg/internal/block/pico_memory"
-	"github.com/yarg-lang/yarg-lang/hostyarg/internal/pico_flash_device"
 	"github.com/yarg-lang/yarg-lang/hostyarg/internal/pico_uf2"
-	"github.com/yarg-lang/yarg-lang/hostyarg/internal/yarg_littlefs"
+	"github.com/yarg-lang/yarg-lang/hostyarg/internal/target"
 )
 
 type UF2FS struct {
@@ -40,14 +39,15 @@ func newUF2FS(uf2Path string) (uf2 *UF2FS, e error) {
 		return nil, fmt.Errorf("unexpected error: %w", &fs.PathError{Op: "open", Path: tdata, Err: fs.ErrInvalid})
 	}
 
-	device := block_device.NewBlockDevice(block_io.DeviceAddress(pico_flash_device.BaseAddr), &pico_memory.BlockDeviceStorage{})
+	storage := pico_memory.NewBlockDeviceStorage()
+	device := block_device.NewBlockDevice(block_io.DeviceAddress(target.AllTargets["pico"].FlashBaseAddr), storage)
 
 	e = pico_uf2.ReadFromUF2(uf2.file, device)
 	if e != nil {
 		return nil, fmt.Errorf("unexpected error: %w", e)
 	}
 
-	store := littlefs_store.NewDevice(device, block_io.DeviceAddress(yarg_littlefs.BaseAddr))
+	store := littlefs_store.NewDevice(device, block_io.DeviceAddress(target.AllTargets["pico"].LittleFsBaseAddr))
 	uf2.config = NewConfig(&store, 0)
 
 	return uf2, nil
@@ -90,7 +90,8 @@ func TestFSStat(t *testing.T) {
 	if info.DiskVersion != 0x20001 {
 		t.Fatalf("unexpected disk version: %x", info.DiskVersion)
 	}
-	if (info.BlockSize != pico_flash_device.ErasePageSize) || (info.BlockCount != yarg_littlefs.BlockCount) {
+
+	if (int(info.BlockSize) != target.AllTargets["pico"].FlashDevice.ErasePageSize) || (info.BlockCount != target.AllTargets["pico"].LittleFsBlocks) {
 		t.Fatalf("unexpected block size/count: %v blocks of size %v", info.BlockCount, info.BlockSize)
 	}
 	if info.NameMax != math.MaxUint8 {

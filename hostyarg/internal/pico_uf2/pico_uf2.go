@@ -7,7 +7,7 @@ import (
 	"log"
 
 	block_io "github.com/yarg-lang/yarg-lang/hostyarg/internal/block/io"
-	"github.com/yarg-lang/yarg-lang/hostyarg/internal/pico_flash_device"
+	"github.com/yarg-lang/yarg-lang/hostyarg/internal/target"
 )
 
 type Uf2Frame struct {
@@ -77,7 +77,7 @@ func WriteAsUF2(device block_io.BlockDeviceReader, output io.Writer) {
 					MagicStart1: UF2_MAGIC_START1,
 					Flags:       UF2_FLAG_FAMILY_ID,
 					TargetAddr:  uint32(device.TargetAddress(b, p)),
-					PayloadSize: pico_flash_device.ProgPageSize,
+					PayloadSize: uint32(target.AllTargets["pico"].FlashDevice.ProgPageSize),
 					BlockNo:     pageCursor,
 					NumBlocks:   uint32(pageTotal),
 					Reserved:    PICO_UF2_FAMILYID, // documented as FamilyID, Filesize or 0.

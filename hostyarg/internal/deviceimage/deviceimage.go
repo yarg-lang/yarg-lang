@@ -14,9 +14,8 @@ import (
 	"github.com/yarg-lang/yarg-lang/hostyarg/internal/block/pico_memory"
 	"github.com/yarg-lang/yarg-lang/hostyarg/internal/littlefs/littlefs"
 	"github.com/yarg-lang/yarg-lang/hostyarg/internal/littlefs/readfs"
-	"github.com/yarg-lang/yarg-lang/hostyarg/internal/pico_flash_device"
 	"github.com/yarg-lang/yarg-lang/hostyarg/internal/pico_uf2"
-	"github.com/yarg-lang/yarg-lang/hostyarg/internal/yarg_littlefs"
+	"github.com/yarg-lang/yarg-lang/hostyarg/internal/target"
 )
 
 func CopyFile(lfs *littlefs.FS, src, dest string) (e error) {
@@ -75,9 +74,9 @@ func writeToUF2File(bd block_io.BlockDeviceReader, filename string) (e error) {
 
 func blockDeviceFromUF2(fsFilename string) (device block_device.BlockDevice, e error) {
 
-	storage := pico_memory.BlockDeviceStorage{}
+	storage := pico_memory.NewBlockDeviceStorage()
 
-	device = block_device.NewBlockDevice(block_io.DeviceAddress(pico_flash_device.BaseAddr), &storage)
+	device = block_device.NewBlockDevice(block_io.DeviceAddress(target.AllTargets["pico"].FlashBaseAddr), storage)
 
 	f, e := os.Open(fsFilename)
 	if e != nil {
@@ -96,7 +95,7 @@ func CmdLs(fsFilename, dirEntry string, long bool) (e error) {
 	}
 	defer dev.Close()
 
-	store := littlefs_store.NewDevice(dev, block_io.DeviceAddress(yarg_littlefs.BaseAddr))
+	store := littlefs_store.NewDevice(dev, block_io.DeviceAddress(target.AllTargets["pico"].LittleFsBaseAddr))
 	config := littlefs.NewConfig(&store, 0)
 	defer config.Close()
 
@@ -118,7 +117,7 @@ func CmdFsInfo(fsFilename string) (e error) {
 	}
 	defer dev.Close()
 
-	store := littlefs_store.NewDevice(dev, block_io.DeviceAddress(yarg_littlefs.BaseAddr))
+	store := littlefs_store.NewDevice(dev, block_io.DeviceAddress(target.AllTargets["pico"].LittleFsBaseAddr))
 	config := littlefs.NewConfig(&store, 0)
 	defer config.Close()
 
@@ -168,8 +167,8 @@ func Cmdformat(fsFilename string, create bool) (e error) {
 		return
 	}
 
-	storage := pico_memory.BlockDeviceStorage{}
-	device := block_device.NewBlockDevice(block_io.DeviceAddress(pico_flash_device.BaseAddr), &storage)
+	storage := pico_memory.NewBlockDeviceStorage()
+	device := block_device.NewBlockDevice(block_io.DeviceAddress(target.AllTargets["pico"].FlashBaseAddr), storage)
 	defer device.Close()
 
 	if !creationRequired {
@@ -185,8 +184,8 @@ func Cmdformat(fsFilename string, create bool) (e error) {
 		}
 	}
 
-	store := littlefs_store.NewDevice(device, block_io.DeviceAddress(yarg_littlefs.BaseAddr))
-	config := littlefs.NewConfig(&store, yarg_littlefs.BlockCount)
+	store := littlefs_store.NewDevice(device, block_io.DeviceAddress(target.AllTargets["pico"].LittleFsBaseAddr))
+	config := littlefs.NewConfig(&store, target.AllTargets["pico"].LittleFsBlocks)
 	defer config.Close()
 
 	e = littlefs.Format(config)
@@ -213,7 +212,7 @@ func CmdCp(fsFilename, src, dest string) (e error) {
 	}
 	defer dev.Close()
 
-	store := littlefs_store.NewDevice(dev, block_io.DeviceAddress(yarg_littlefs.BaseAddr))
+	store := littlefs_store.NewDevice(dev, block_io.DeviceAddress(target.AllTargets["pico"].LittleFsBaseAddr))
 	config := littlefs.NewConfig(&store, 0)
 	defer config.Close()
 
@@ -240,7 +239,7 @@ func CmdMkdir(fsFilename, dirToCreate string) (e error) {
 	}
 	defer dev.Close()
 
-	store := littlefs_store.NewDevice(dev, block_io.DeviceAddress(yarg_littlefs.BaseAddr))
+	store := littlefs_store.NewDevice(dev, block_io.DeviceAddress(target.AllTargets["pico"].LittleFsBaseAddr))
 	config := littlefs.NewConfig(&store, 0)
 	defer config.Close()
 

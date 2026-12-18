@@ -14,9 +14,8 @@ import (
 	"github.com/yarg-lang/yarg-lang/hostyarg/internal/block/littlefs_store"
 	"github.com/yarg-lang/yarg-lang/hostyarg/internal/block/pico_memory"
 	"github.com/yarg-lang/yarg-lang/hostyarg/internal/littlefs/littlefs"
-	"github.com/yarg-lang/yarg-lang/hostyarg/internal/pico_flash_device"
 	"github.com/yarg-lang/yarg-lang/hostyarg/internal/pico_uf2"
-	"github.com/yarg-lang/yarg-lang/hostyarg/internal/yarg_littlefs"
+	"github.com/yarg-lang/yarg-lang/hostyarg/internal/target"
 )
 
 func TestRecursiveRead(t *testing.T) {
@@ -30,14 +29,15 @@ func TestRecursiveRead(t *testing.T) {
 	}
 	defer f.Close()
 
-	device := block_device.NewBlockDevice(block_io.DeviceAddress(pico_flash_device.BaseAddr), &pico_memory.BlockDeviceStorage{})
+	storage := pico_memory.NewBlockDeviceStorage()
+	device := block_device.NewBlockDevice(block_io.DeviceAddress(target.AllTargets["pico"].FlashBaseAddr), storage)
 
 	e = pico_uf2.ReadFromUF2(f, device)
 	if e != nil {
 		t.Fatalf("unexpected error: %v", e)
 	}
 
-	store := littlefs_store.NewDevice(device, block_io.DeviceAddress(yarg_littlefs.BaseAddr))
+	store := littlefs_store.NewDevice(device, block_io.DeviceAddress(target.AllTargets["pico"].LittleFsBaseAddr))
 	config := littlefs.NewConfig(&store, 0)
 	defer config.Close()
 

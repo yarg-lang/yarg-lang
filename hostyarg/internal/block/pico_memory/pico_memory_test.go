@@ -3,35 +3,41 @@ package pico_memory
 import (
 	"testing"
 
-	"github.com/yarg-lang/yarg-lang/hostyarg/internal/pico_flash_device"
+	"github.com/yarg-lang/yarg-lang/hostyarg/internal/block/config"
+	"github.com/yarg-lang/yarg-lang/hostyarg/internal/target"
 )
 
 func TestSetup(t *testing.T) {
-	test := BlockDeviceStorage{}
+	test := NewBlockDeviceStorage()
 
 	test.blockPageLocation(0, 0)
 	test.EraseBlock(0)
 }
 
-func TestSizing(t *testing.T) {
-	test := BlockDeviceStorage{}
+func sizeDevice(t *testing.T, config config.BlockDeviceStorageConfig) {
+	test := NewBlockDeviceStorageConfig(config)
 
-	if test.EraseBlockSize() != pico_flash_device.ErasePageSize {
-		t.Errorf("Expected EraseBlockSize to be %v, got %v", pico_flash_device.ErasePageSize, test.EraseBlockSize())
+	if test.EraseBlockSize() != config.ErasePageSize {
+		t.Errorf("Expected EraseBlockSize to be %v, got %v", config.ErasePageSize, test.EraseBlockSize())
 	}
-	if test.ProgPageSize() != pico_flash_device.ProgPageSize {
-		t.Errorf("Expected progPageSize to be %v, got %v", pico_flash_device.ProgPageSize, test.ProgPageSize())
+	if test.ProgPageSize() != config.ProgPageSize {
+		t.Errorf("Expected progPageSize to be %v, got %v", config.ProgPageSize, test.ProgPageSize())
 	}
-	if test.PagePerBlock() != pico_flash_device.ErasePageSize/pico_flash_device.ProgPageSize {
-		t.Errorf("Expected PagePerBlock to be %v, got %v", pico_flash_device.ErasePageSize/pico_flash_device.ProgPageSize, test.PagePerBlock())
+	if test.PagePerBlock() != config.ErasePageSize/config.ProgPageSize {
+		t.Errorf("Expected PagePerBlock to be %v, got %v", config.ErasePageSize/config.ProgPageSize, test.PagePerBlock())
 	}
-	if test.BlockCount() != pico_flash_device.SizeBytes/pico_flash_device.ErasePageSize {
-		t.Errorf("Expected BlockCount to be %v, got %v", pico_flash_device.SizeBytes/pico_flash_device.ErasePageSize, test.BlockCount())
+	if test.BlockCount() != config.Size/config.ErasePageSize {
+		t.Errorf("Expected BlockCount to be %v, got %v", config.Size/config.ErasePageSize, test.BlockCount())
 	}
 }
 
+func TestSizing(t *testing.T) {
+	sizeDevice(t, target.AllTargets["pico"].FlashDevice)
+	sizeDevice(t, target.AllTargets["pico2"].FlashDevice)
+}
+
 func TestWriteRead(t *testing.T) {
-	test := BlockDeviceStorage{}
+	test := NewBlockDeviceStorage()
 
 	block := 0
 	page := 0

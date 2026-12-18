@@ -4,12 +4,34 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/yarg-lang/yarg-lang/hostyarg/internal/pico_flash_device"
+	"github.com/yarg-lang/yarg-lang/hostyarg/internal/block/config"
+	"github.com/yarg-lang/yarg-lang/hostyarg/internal/target"
 )
 
+func NewBlockDeviceStorage() *BlockDeviceStorage {
+	return NewBlockDeviceStorageConfig(target.AllTargets["pico"].FlashDevice)
+}
+
+func NewBlockDeviceStorageConfig(config config.BlockDeviceStorageConfig) *BlockDeviceStorage {
+	pageCount := config.ErasePageCount()
+	pagePerBlock := config.PagePerBlock()
+
+	pagePresent := make([][]bool, pageCount)
+	for i := range pagePresent {
+		pagePresent[i] = make([]bool, pagePerBlock)
+	}
+
+	return &BlockDeviceStorage{
+		data:        make([]byte, config.Size),
+		pagePresent: pagePresent,
+		config:      config,
+	}
+}
+
 type BlockDeviceStorage struct {
-	data        [pico_flash_device.SizeBytes]byte
-	pagePresent [pico_flash_device.SizeBytes / pico_flash_device.ErasePageSize][pico_flash_device.ErasePageSize / pico_flash_device.ProgPageSize]bool
+	data        []byte
+	pagePresent [][]bool
+	config      config.BlockDeviceStorageConfig
 }
 
 func (s *BlockDeviceStorage) blockPageLocation(block, page int) (int64, error) {
@@ -27,11 +49,11 @@ func (s *BlockDeviceStorage) blockPageOffsetLocation(block, page, offset int) (a
 }
 
 func (s *BlockDeviceStorage) ProgPageSize() int {
-	return pico_flash_device.ProgPageSize
+	return s.config.ProgPageSize
 }
 
 func (s *BlockDeviceStorage) EraseBlockSize() int {
-	return pico_flash_device.ErasePageSize
+	return s.config.ErasePageSize
 }
 
 func (s *BlockDeviceStorage) EraseBlock(block int) (err error) {
