@@ -31,7 +31,15 @@ const UF2_FLAG_FAMILY_ID uint32 = 0x00002000
 const UF2_FLAG_MD5_CHKSUM uint32 = 0x00004000
 const UF2_FLAG_EXTENSION_TAGS uint32 = 0x00008000
 
-const PICO_UF2_FAMILYID uint32 = 0xe48bff56
+const (
+	// Source: https://github.com/raspberrypi/pico-sdk/blob/master/src/common/boot_uf2_headers/include/boot/uf2.h (f4563ce)
+	RP2040_FAMILY_ID        uint32 = 0xe48bff56 // pico
+	ABSOLUTE_FAMILY_ID      uint32 = 0xe48bff57 // pico & pico2 raw 0x10000000 flash address
+	DATA_FAMILY_ID          uint32 = 0xe48bff58
+	RP2350_ARM_S_FAMILY_ID  uint32 = 0xe48bff59 // pico2 ARM Secure
+	RP2350_RISCV_FAMILY_ID  uint32 = 0xe48bff5a // pico2 RISC-V
+	RP2350_ARM_NS_FAMILY_ID uint32 = 0xe48bff5b // pico2 ARM Non-Secure
+)
 
 func ReadFromUF2(input io.Reader, device block_io.BlockDeviceWriter) error {
 
@@ -58,7 +66,7 @@ func ReadFromUF2(input io.Reader, device block_io.BlockDeviceWriter) error {
 	return nil
 }
 
-func WriteAsUF2(device block_io.BlockDeviceReader, output io.Writer) {
+func WriteAsUF2(familyID uint32, device block_io.BlockDeviceReader, output io.Writer) {
 	pageTotal := device.BlocksInUse() * device.PagePerBlock()
 	pageCursor := uint32(0)
 
@@ -79,7 +87,7 @@ func WriteAsUF2(device block_io.BlockDeviceReader, output io.Writer) {
 					PayloadSize: uint32(device.ProgPageSize()),
 					BlockNo:     pageCursor,
 					NumBlocks:   uint32(pageTotal),
-					Reserved:    PICO_UF2_FAMILYID, // documented as FamilyID, Filesize or 0.
+					Reserved:    familyID, // documented as FamilyID, Filesize or 0.
 					MagicEnd:    UF2_MAGIC_END,
 				}
 

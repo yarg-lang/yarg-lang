@@ -1,6 +1,9 @@
 package target
 
-import "github.com/yarg-lang/yarg-lang/hostyarg/internal/block/config"
+import (
+	"github.com/yarg-lang/yarg-lang/hostyarg/internal/block/config"
+	"github.com/yarg-lang/yarg-lang/hostyarg/internal/pico_uf2"
+)
 
 type Target struct {
 	Name             string
@@ -8,6 +11,7 @@ type Target struct {
 	FlashDevice      config.BlockDeviceStorageConfig
 	LittleFsBlocks   uint32
 	LittleFsBaseAddr uint32
+	UF2FamilyID      uint32
 }
 
 const (
@@ -28,6 +32,7 @@ var All = map[string]Target{
 		FlashDevice:      config.BlockDeviceStorageConfig{Size: picoFlashSize, ErasePageSize: piFlashErasePageSize, ProgPageSize: piFlashProgPageSize},
 		LittleFsBaseAddr: rp2FlashBaseAddr + picoFlashSize - picoLittleFsSize,
 		LittleFsBlocks:   yargLittleFSBlockCount,
+		UF2FamilyID:      pico_uf2.RP2040_FAMILY_ID,
 	},
 	"pico2": {
 		Name:             "pico2",
@@ -35,5 +40,6 @@ var All = map[string]Target{
 		FlashDevice:      config.BlockDeviceStorageConfig{Size: pico2FlashSize, ErasePageSize: piFlashErasePageSize, ProgPageSize: piFlashProgPageSize},
 		LittleFsBaseAddr: rp2FlashBaseAddr + pico2FlashSize - pico2LittleFsSize,
 		LittleFsBlocks:   yargLittleFSBlockCount,
+		UF2FamilyID:      pico_uf2.RP2350_ARM_S_FAMILY_ID,
 	},
 }

@@ -60,14 +60,14 @@ func ListFiles(filesystem fs.FS, path string, long bool) (err error) {
 	return
 }
 
-func writeToUF2File(bd block_io.BlockDeviceReader, filename string) (e error) {
+func writeToUF2File(familyID uint32, bd block_io.BlockDeviceReader, filename string) (e error) {
 	f, e := os.OpenFile(filename, os.O_RDWR|os.O_CREATE, 0666)
 	if e != nil {
 		return
 	}
 	defer f.Close()
 
-	pico_uf2.WriteAsUF2(bd, f)
+	pico_uf2.WriteAsUF2(familyID, bd, f)
 
 	return
 }
@@ -201,7 +201,7 @@ func Cmdformat(target target.Target, fsFilename string, create bool) (e error) {
 		defer f.Close()
 	}
 
-	e = writeToUF2File(device, fsFilename)
+	e = writeToUF2File(target.UF2FamilyID, device, fsFilename)
 	return
 }
 
@@ -227,7 +227,7 @@ func CmdCp(target target.Target, fsFilename, src, dest string) (e error) {
 		return
 	}
 
-	writeToUF2File(dev, fsFilename)
+	writeToUF2File(target.UF2FamilyID, dev, fsFilename)
 
 	return
 }
@@ -254,7 +254,7 @@ func CmdMkdir(target target.Target, fsFilename, dirToCreate string) (e error) {
 		return
 	}
 
-	writeToUF2File(dev, fsFilename)
+	writeToUF2File(target.UF2FamilyID, dev, fsFilename)
 
 	return
 }
