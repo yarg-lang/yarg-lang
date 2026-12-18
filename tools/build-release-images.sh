@@ -1,7 +1,7 @@
 #!/bin/bash
 
 BUILD_ERROR=0
-TARGETUF2=yarg-lang.uf2
+TARGETUF2=yarg-lang-pico.uf2
 
 if [ -e build/$TARGETUF2 ]
 then

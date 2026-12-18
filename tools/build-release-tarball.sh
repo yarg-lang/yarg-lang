@@ -18,7 +18,7 @@ fi
 mkdir -p build/release
 mkdir -p build/release/extras
 
-cp build/yarg-lang.uf2 build/release/$TARGETUF2
+cp build/yarg-lang-pico.uf2 build/release/$TARGETUF2
 cp docs/release_README build/release/README
 cp build/yarg-lang-$VSCODEEXTENSION_VERSION.vsix build/release/extras/
 

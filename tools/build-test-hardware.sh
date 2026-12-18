@@ -12,7 +12,7 @@ then
 fi
 mkdir -p "$BUILD_DIR"
 
-cp build/yarg-lang.uf2 $TARGETUF2
+cp build/yarg-lang-pico.uf2 $TARGETUF2
 
 for test in main cheese scone interrupt alarm blinky coroutine-flash multicore-flash timed-flash
 do

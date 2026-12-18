@@ -10,7 +10,7 @@ then
     rm $TARGETUF2
 fi
 
-cp ../../build/yarg-lang.uf2 $TARGETUF2
+cp ../../build/yarg-lang-pico.uf2 $TARGETUF2
 
 for y in binary_trees.ya equality.ya fib.ya instantiation.ya \
          int-perform.ya small-int-perform.ya invocation.ya method_call.ya \

@@ -167,7 +167,7 @@ jobs:
       - name: Assemble release for Conway
         run: |
           tar xvzf ${GITHUB_WORKSPACE}/build/*.tgz -C ${GITHUB_WORKSPACE}/build/
-          cp ${GITHUB_WORKSPACE}/build/yarg-lang-pico-*.uf2 ${GITHUB_WORKSPACE}/build/yarg-lang.uf2
+          cp ${GITHUB_WORKSPACE}/build/yarg-lang-pico-*.uf2 ${GITHUB_WORKSPACE}/build/yarg-lang-pico.uf2
 
       - name: Run Conway build script
         run: ./tools/build-conway.sh
