@@ -79,7 +79,7 @@ Runs a suite that establishes yarg is mimimally functional, can import scripts, 
 ./tools/build-test-hardware.sh
 ```
 
-the file `build/test-hardware.uf2` can be flashed on any pico. See the [hardware/README.md](hardware/README.md) for further instructions.
+the file `build/test-hardware-pico.uf2` can be flashed on any pico. See the [hardware/README.md](hardware/README.md) for further instructions.
 
 ## benchmark
 

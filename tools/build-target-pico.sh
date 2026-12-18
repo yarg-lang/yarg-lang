@@ -37,5 +37,6 @@ cp cyarg/build/target-pico2-debug/cyarg.uf2 build/yarg-lang-pico2-debug.uf2 || B
 ./tools/add-yarg-stdlib.sh build/yarg-lang-pico2-debug.uf2 pico2
 
 ./tools/build-test-hardware.sh
+./tools/build-test-hardware.sh pico2
 
 exit $BUILD_ERROR
