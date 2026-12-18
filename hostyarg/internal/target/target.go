@@ -21,7 +21,7 @@ const (
 	pico2LittleFsSize      = yargLittleFSBlockCount * piFlashErasePageSize // 512Kb
 )
 
-var AllTargets = map[string]Target{
+var All = map[string]Target{
 	"pico": {
 		Name:             "pico",
 		FlashBaseAddr:    rp2FlashBaseAddr,

@@ -30,14 +30,14 @@ func TestRecursiveRead(t *testing.T) {
 	defer f.Close()
 
 	storage := pico_memory.NewBlockDeviceStorage()
-	device := block_device.NewBlockDevice(block_io.DeviceAddress(target.AllTargets["pico"].FlashBaseAddr), storage)
+	device := block_device.NewBlockDevice(block_io.DeviceAddress(target.All["pico"].FlashBaseAddr), storage)
 
 	e = pico_uf2.ReadFromUF2(f, device)
 	if e != nil {
 		t.Fatalf("unexpected error: %v", e)
 	}
 
-	store := littlefs_store.NewDevice(device, block_io.DeviceAddress(target.AllTargets["pico"].LittleFsBaseAddr))
+	store := littlefs_store.NewDevice(device, block_io.DeviceAddress(target.All["pico"].LittleFsBaseAddr))
 	config := littlefs.NewConfig(&store, 0)
 	defer config.Close()
 

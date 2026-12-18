@@ -9,7 +9,7 @@ import (
 )
 
 func NewBlockDeviceStorage() *BlockDeviceStorage {
-	return NewBlockDeviceStorageConfig(target.AllTargets["pico"].FlashDevice)
+	return NewBlockDeviceStorageConfig(target.All["pico"].FlashDevice)
 }
 
 func NewBlockDeviceStorageConfig(config config.BlockDeviceStorageConfig) *BlockDeviceStorage {

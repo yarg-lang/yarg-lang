@@ -10,7 +10,7 @@ const (
 )
 
 func TestSizing(t *testing.T) {
-	TargetPico := AllTargets["pico"]
+	TargetPico := All["pico"]
 
 	if TargetPico.LittleFsBlocks*uint32(TargetPico.FlashDevice.ErasePageSize) != bytes512K {
 		t.Errorf("Pico LittleFsSize = %d; want %d", TargetPico.LittleFsBlocks*uint32(TargetPico.FlashDevice.ErasePageSize), bytes512K)
@@ -19,7 +19,7 @@ func TestSizing(t *testing.T) {
 		t.Errorf("Pico FlashDevice.Size = %d; want %d", TargetPico.FlashDevice.Size, bytes2M)
 	}
 
-	TargetPico2 := AllTargets["pico2"]
+	TargetPico2 := All["pico2"]
 
 	if TargetPico2.LittleFsBlocks*uint32(TargetPico2.FlashDevice.ErasePageSize) != bytes512K {
 		t.Errorf("Pico2 LittleFsSize = %d; want %d", TargetPico2.LittleFsBlocks*uint32(TargetPico2.FlashDevice.ErasePageSize), bytes512K)

@@ -40,14 +40,14 @@ func newUF2FS(uf2Path string) (uf2 *UF2FS, e error) {
 	}
 
 	storage := pico_memory.NewBlockDeviceStorage()
-	device := block_device.NewBlockDevice(block_io.DeviceAddress(target.AllTargets["pico"].FlashBaseAddr), storage)
+	device := block_device.NewBlockDevice(block_io.DeviceAddress(target.All["pico"].FlashBaseAddr), storage)
 
 	e = pico_uf2.ReadFromUF2(uf2.file, device)
 	if e != nil {
 		return nil, fmt.Errorf("unexpected error: %w", e)
 	}
 
-	store := littlefs_store.NewDevice(device, block_io.DeviceAddress(target.AllTargets["pico"].LittleFsBaseAddr))
+	store := littlefs_store.NewDevice(device, block_io.DeviceAddress(target.All["pico"].LittleFsBaseAddr))
 	uf2.config = NewConfig(&store, 0)
 
 	return uf2, nil
@@ -91,7 +91,7 @@ func TestFSStat(t *testing.T) {
 		t.Fatalf("unexpected disk version: %x", info.DiskVersion)
 	}
 
-	if (int(info.BlockSize) != target.AllTargets["pico"].FlashDevice.ErasePageSize) || (info.BlockCount != target.AllTargets["pico"].LittleFsBlocks) {
+	if (int(info.BlockSize) != target.All["pico"].FlashDevice.ErasePageSize) || (info.BlockCount != target.All["pico"].LittleFsBlocks) {
 		t.Fatalf("unexpected block size/count: %v blocks of size %v", info.BlockCount, info.BlockSize)
 	}
 	if info.NameMax != math.MaxUint8 {

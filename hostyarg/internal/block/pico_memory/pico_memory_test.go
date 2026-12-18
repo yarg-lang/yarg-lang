@@ -32,8 +32,8 @@ func sizeDevice(t *testing.T, config config.BlockDeviceStorageConfig) {
 }
 
 func TestSizing(t *testing.T) {
-	sizeDevice(t, target.AllTargets["pico"].FlashDevice)
-	sizeDevice(t, target.AllTargets["pico2"].FlashDevice)
+	sizeDevice(t, target.All["pico"].FlashDevice)
+	sizeDevice(t, target.All["pico2"].FlashDevice)
 }
 
 func TestWriteRead(t *testing.T) {
