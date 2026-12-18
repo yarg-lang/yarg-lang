@@ -98,6 +98,10 @@ add_test(NAME benchmark-small-int-perform
          WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
          COMMAND ./bin/yarg run --interpreter $<TARGET_FILE:cyarg> --lib yarg/specimen test/benchmark/small-int-perform.ya)
 
+add_test(NAME benchmark-interrupt_rate
+         WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
+         COMMAND ./bin/yarg run --interpreter $<TARGET_FILE:cyarg> --lib yarg/specimen test/benchmark/interrupt_rate.ya)
+
 set_tests_properties(benchmark-fib PROPERTIES LABELS "benchmark")
 set_tests_properties(benchmark-equality PROPERTIES LABELS "benchmark")
 set_tests_properties(benchmark-string_equality PROPERTIES LABELS "benchmark")
@@ -111,6 +115,7 @@ set_tests_properties(benchmark-zoo_batch PROPERTIES LABELS "benchmark")
 set_tests_properties(benchmark-binary_trees PROPERTIES LABELS "benchmark")
 set_tests_properties(benchmark-int-perform PROPERTIES LABELS "benchmark")
 set_tests_properties(benchmark-small-int-perform PROPERTIES LABELS "benchmark")
+set_tests_properties(benchmark-interrupt_rate PROPERTIES LABELS "benchmark")
 
 add_test(NAME big-int
          WORKING_DIRECTORY ${TEST_WORKING_DIRECTORY}
