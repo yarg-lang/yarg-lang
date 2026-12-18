@@ -72,11 +72,11 @@ func writeToUF2File(bd block_io.BlockDeviceReader, filename string) (e error) {
 	return
 }
 
-func blockDeviceFromUF2(fsFilename string) (device block_device.BlockDevice, e error) {
+func blockDeviceFromUF2(target target.Target, fsFilename string) (device block_device.BlockDevice, e error) {
 
-	storage := pico_memory.NewBlockDeviceStorage()
+	storage := pico_memory.NewBlockDeviceStorageConfig(target.FlashDevice)
 
-	device = block_device.NewBlockDevice(block_io.DeviceAddress(target.All["pico"].FlashBaseAddr), storage)
+	device = block_device.NewBlockDevice(block_io.DeviceAddress(target.FlashBaseAddr), storage)
 
 	f, e := os.Open(fsFilename)
 	if e != nil {
@@ -88,14 +88,14 @@ func blockDeviceFromUF2(fsFilename string) (device block_device.BlockDevice, e e
 	return
 }
 
-func CmdLs(fsFilename, dirEntry string, long bool) (e error) {
-	dev, e := blockDeviceFromUF2(fsFilename)
+func CmdLs(target target.Target, fsFilename, dirEntry string, long bool) (e error) {
+	dev, e := blockDeviceFromUF2(target, fsFilename)
 	if e != nil {
 		return
 	}
 	defer dev.Close()
 
-	store := littlefs_store.NewDevice(dev, block_io.DeviceAddress(target.All["pico"].LittleFsBaseAddr))
+	store := littlefs_store.NewDevice(dev, block_io.DeviceAddress(target.LittleFsBaseAddr))
 	config := littlefs.NewConfig(&store, 0)
 	defer config.Close()
 
@@ -110,14 +110,14 @@ func CmdLs(fsFilename, dirEntry string, long bool) (e error) {
 	return
 }
 
-func CmdFsInfo(fsFilename string) (e error) {
-	dev, e := blockDeviceFromUF2(fsFilename)
+func CmdFsInfo(target target.Target, fsFilename string) (e error) {
+	dev, e := blockDeviceFromUF2(target, fsFilename)
 	if e != nil {
 		return
 	}
 	defer dev.Close()
 
-	store := littlefs_store.NewDevice(dev, block_io.DeviceAddress(target.All["pico"].LittleFsBaseAddr))
+	store := littlefs_store.NewDevice(dev, block_io.DeviceAddress(target.LittleFsBaseAddr))
 	config := littlefs.NewConfig(&store, 0)
 	defer config.Close()
 
@@ -155,7 +155,7 @@ func CmdFsInfo(fsFilename string) (e error) {
 	return
 }
 
-func Cmdformat(fsFilename string, create bool) (e error) {
+func Cmdformat(target target.Target, fsFilename string, create bool) (e error) {
 
 	fsFilename = filepath.Clean(fsFilename)
 
@@ -167,8 +167,8 @@ func Cmdformat(fsFilename string, create bool) (e error) {
 		return
 	}
 
-	storage := pico_memory.NewBlockDeviceStorage()
-	device := block_device.NewBlockDevice(block_io.DeviceAddress(target.All["pico"].FlashBaseAddr), storage)
+	storage := pico_memory.NewBlockDeviceStorageConfig(target.FlashDevice)
+	device := block_device.NewBlockDevice(block_io.DeviceAddress(target.FlashBaseAddr), storage)
 	defer device.Close()
 
 	if !creationRequired {
@@ -184,8 +184,8 @@ func Cmdformat(fsFilename string, create bool) (e error) {
 		}
 	}
 
-	store := littlefs_store.NewDevice(device, block_io.DeviceAddress(target.All["pico"].LittleFsBaseAddr))
-	config := littlefs.NewConfig(&store, target.All["pico"].LittleFsBlocks)
+	store := littlefs_store.NewDevice(device, block_io.DeviceAddress(target.LittleFsBaseAddr))
+	config := littlefs.NewConfig(&store, target.LittleFsBlocks)
 	defer config.Close()
 
 	e = littlefs.Format(config)
@@ -205,14 +205,14 @@ func Cmdformat(fsFilename string, create bool) (e error) {
 	return
 }
 
-func CmdCp(fsFilename, src, dest string) (e error) {
-	dev, e := blockDeviceFromUF2(fsFilename)
+func CmdCp(target target.Target, fsFilename, src, dest string) (e error) {
+	dev, e := blockDeviceFromUF2(target, fsFilename)
 	if e != nil {
 		return
 	}
 	defer dev.Close()
 
-	store := littlefs_store.NewDevice(dev, block_io.DeviceAddress(target.All["pico"].LittleFsBaseAddr))
+	store := littlefs_store.NewDevice(dev, block_io.DeviceAddress(target.LittleFsBaseAddr))
 	config := littlefs.NewConfig(&store, 0)
 	defer config.Close()
 
@@ -232,14 +232,14 @@ func CmdCp(fsFilename, src, dest string) (e error) {
 	return
 }
 
-func CmdMkdir(fsFilename, dirToCreate string) (e error) {
-	dev, e := blockDeviceFromUF2(fsFilename)
+func CmdMkdir(target target.Target, fsFilename, dirToCreate string) (e error) {
+	dev, e := blockDeviceFromUF2(target, fsFilename)
 	if e != nil {
 		return
 	}
 	defer dev.Close()
 
-	store := littlefs_store.NewDevice(dev, block_io.DeviceAddress(target.All["pico"].LittleFsBaseAddr))
+	store := littlefs_store.NewDevice(dev, block_io.DeviceAddress(target.LittleFsBaseAddr))
 	config := littlefs.NewConfig(&store, 0)
 	defer config.Close()
 

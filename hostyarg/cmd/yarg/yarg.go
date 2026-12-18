@@ -13,6 +13,7 @@ import (
 	"github.com/yarg-lang/yarg-lang/hostyarg/internal/devicerunner"
 	"github.com/yarg-lang/yarg-lang/hostyarg/internal/deviceutil"
 	"github.com/yarg-lang/yarg-lang/hostyarg/internal/hostrunner"
+	"github.com/yarg-lang/yarg-lang/hostyarg/internal/target"
 	"github.com/yarg-lang/yarg-lang/hostyarg/internal/xiplibrary"
 	"mellium.im/sysexit"
 )
@@ -85,10 +86,13 @@ func dispatchSubCommand(args []string) {
 		fmt.Println("     --interpreter path/to/cyarg --lib path/to/libraries")
 		os.Exit(0)
 	case "format":
+		targetname := flags.String("target", "pico", "target device")
 		formatFSFS := flags.String("image", "", "image containing filesystem to format")
 		formatCreate := flags.Bool("create", false, "create image if it doesn't exist")
 		flags.Parse(args[1:])
-		err := deviceimage.Cmdformat(*formatFSFS, *formatCreate)
+
+		target := target.All[*targetname]
+		err := deviceimage.Cmdformat(target, *formatFSFS, *formatCreate)
 		if err != nil {
 			if os.IsNotExist(err) {
 				if p, ok := err.(*fs.PathError); ok {
@@ -99,49 +103,57 @@ func dispatchSubCommand(args []string) {
 			}
 		}
 	case "ls":
+		targetname := flags.String("target", "pico", "target device")
 		lsDirFS := flags.String("image", "", "image containing filesystem to mount")
 		lsDirEntry := flags.String("dir", ".", "directory to ls")
 		lsLong := flags.Bool("l", false, "long listing")
 		flags.Parse(args[1:])
+		target := target.All[*targetname]
 		if *lsDirFS == "" {
 			exitWithUsageError("expect image containing filesystem to list directory from")
 		}
-		err := hostyarg.CmdLs(*lsDirFS, *lsDirEntry, *lsLong)
+		err := hostyarg.CmdLs(target, *lsDirFS, *lsDirEntry, *lsLong)
 		if err != nil {
 			exitWithError(err.Error())
 		}
 	case "fsinfo":
+		targetname := flags.String("target", "pico", "target device")
 		lsDirFS := flags.String("image", "", "image containing filesystem to mount")
 		flags.Parse(args[1:])
+		target := target.All[*targetname]
 		if *lsDirFS == "" {
 			exitWithUsageError("expect image containing filesystem to list directory from")
 		}
-		err := hostyarg.CmdFsInfo(*lsDirFS)
+		err := hostyarg.CmdFsInfo(target, *lsDirFS)
 		if err != nil {
 			exitWithError(err.Error())
 		}
 	case "cp":
+		targetname := flags.String("target", "pico", "target device")
 		cpDestFS := flags.String("fs", "", "filesystem to mount")
 		cpSrc := flags.String("src", "", "source file to copy")
 		cpDest := flags.String("dest", "", "destination file to copy to")
 		flags.Parse(args[1:])
 
+		target := target.All[*targetname]
 		if *cpSrc == "" || *cpDest == "" {
 			exitWithUsageError("expect source and destination for cp")
 		}
-		err := deviceimage.CmdCp(*cpDestFS, *cpSrc, *cpDest)
+		err := deviceimage.CmdCp(target, *cpDestFS, *cpSrc, *cpDest)
 		if err != nil {
 			exitWithError(err.Error())
 		}
 	case "mkdir":
+		targetname := flags.String("target", "pico", "target device")
 		mkdirFS := flags.String("fs", "", "filesystem to mount")
 		mkdirDir := flags.String("dir", "", "directory to create")
 		flags.Parse(args[1:])
 
+		target := target.All[*targetname]
 		if *mkdirDir == "" {
 			exitWithUsageError("expect directory to create")
 		}
-		err := deviceimage.CmdMkdir(*mkdirFS, *mkdirDir)
+		err := deviceimage.CmdMkdir(target, *mkdirFS, *mkdirDir)
 		if err != nil {
 			exitWithError(err.Error())
 		}
