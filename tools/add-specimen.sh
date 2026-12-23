@@ -4,7 +4,7 @@ FS_PATH="${1:-build/specimen-fs.uf2}"
 
 pushd yarg/specimen > /dev/null
 
-../../bin/yarg cp -fs "../../$FS_PATH" -src hello_led.ya -dest hello_led.ya
+../../bin/yarg cp -fs "../../$FS_PATH" -src hello_led_pico.ya -dest hello_led.ya
 ../../bin/yarg cp -fs "../../$FS_PATH" -src hello_button.ya -dest hello_button.ya
 ../../bin/yarg cp -fs "../../$FS_PATH" -src serial-echo.ya -dest serial-echo.ya
 ../../bin/yarg cp -fs "../../$FS_PATH" -src serial-input.ya -dest serial-input.ya

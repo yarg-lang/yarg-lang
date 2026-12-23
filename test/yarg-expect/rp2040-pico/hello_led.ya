@@ -1,4 +1,4 @@
-var GPIO_FUNC_SIO = uint32(5)
+var GPIO_FUNC_SIO = 5
 var NUM_BANK0_GPIOS = 30
 
 // the memory locations we need.
@@ -19,8 +19,8 @@ place struct {
     } @x40014000 io_bank0
 
 
-var pico_led = uint32(25)
-var gpio_field = uint32(0x1) << pico_led
+var pico_led = 25
+uint32 gpio_field = 1 << uint32(pico_led)
 
 
 // configure GPIO, assuming core was reset first.
