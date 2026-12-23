@@ -1,5 +1,7 @@
 // the memory locations we need, see rp2040 datasheet: 
 // https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf
+// which pin is wired to the on-board LED - Pico Datasheet
+// https://pip.raspberrypi.com/documents/RP-008307-DS
 
 var NUM_BANK0_GPIOS = 30
 
@@ -10,21 +12,17 @@ place struct {
 
 place struct {
     struct {
-        uint32 status
-        uint32 ctrl
+        uint32@4 ctrl
         }[NUM_BANK0_GPIOS] gpio
     } @x40014000 io_bank0
 
 // the built in LED on a Pico.
-var pico_led = uint32(25)
-var gpio_field = uint32(0x1) << pico_led
+var pico_led = 25
 
 // minimally configure a GPIO, assuming core was reset first.
 var GPIO_FUNC_SIO = 5
-
 poke io_bank0.gpio[pico_led].ctrl, GPIO_FUNC_SIO
-poke sio_hw.gpio_oe_set, gpio_field
-
+poke sio_hw.gpio_oe_set, 1 << uint32(pico_led)
 
 // turn the LED on.
-poke sio_hw.gpio_out_set, gpio_field
+poke sio_hw.gpio_out_set, 1 << uint32(pico_led)

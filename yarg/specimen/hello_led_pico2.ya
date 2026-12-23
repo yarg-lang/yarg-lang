@@ -1,0 +1,35 @@
+// the memory locations we need, see rp2350 datasheet: 
+// https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf
+// which pin is wired to the on-board LED - Pico 2 Datasheet
+// https://pip.raspberrypi.com/documents/RP-008299-DS
+
+var NUM_BANK0_GPIOS = 48
+
+place struct {
+    uint32@0x018 gpio_out_set
+    uint32@0x038 gpio_oe_set
+    } @xd0000000 sio_hw
+
+place struct {
+    struct {
+        uint32@4 ctrl
+        }[NUM_BANK0_GPIOS] gpio
+    } @x40028000 io_bank0
+
+place struct {
+    uint32[NUM_BANK0_GPIOS]@4 gpio
+} @x40038000 pads_bank0
+
+// the built in LED on a Pico.
+var pico_led = 25
+
+// minimally configure a GPIO for output, assuming core was reset first.
+var GPIO_FUNC_SIO = 5
+uint32 PADS_DEFAULT = 0x96
+uint32 PADS_ISO_MASK = 0x7f
+poke io_bank0.gpio[pico_led].ctrl, GPIO_FUNC_SIO
+poke sio_hw.gpio_oe_set, 1 << uint32(pico_led)
+poke pads_bank0.gpio[pico_led], PADS_DEFAULT & PADS_ISO_MASK
+
+// turn the LED on.
+poke sio_hw.gpio_out_set, 1 << uint32(pico_led)
